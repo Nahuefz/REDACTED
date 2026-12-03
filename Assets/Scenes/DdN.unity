@@ -1034,39 +1034,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f12d2f13733de147b480643a6dca16a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  dialogoCinematica: {fileID: 11400000, guid: d85cf9247a0966d4eb5fb4ec0d96fa3f, type: 2}
+  dialogoCinematica: {fileID: 11400000, guid: 0ffa38a0f12280449a73798ad686d837, type: 2}
   pajaro: {fileID: 979007639}
   camara: {fileID: 242475919}
   musicaAudioSource: {fileID: 893633951}
   pantallaFade: {fileID: 1181939117}
   tituloCanvasGroup: {fileID: 0}
   creditosCanvasGroup: {fileID: 0}
-  esperaInicialEnNegro: 1.5
+  esperaInicialEnNegro: 1
   fadeInTitulo: 0
   duracionTituloVisible: 0
-  fadeOutNegroYTitulo: 2.5
+  fadeOutNegroYTitulo: 3
   sobrevueloAntesDeDialogos: 3
-  t01_Bienvenido: 3
-  t02_LugarFeliz: 3
-  t03_LugarEstupido: 3.5
-  t04_NoSiemprePensar: 3.5
-  t05_VolverseEstupido: 3.5
-  t06_MasFeliz: 3.5
-  t07_ComoEl_AparecePajaro: 5
-  t08_MasEstupido_Material: 5
-  t09_MasPrimitivo_Mesh: 5.5
-  t10_TuBelleza_Bucle: 5.5
-  t11_YaSosInteligente: 5.5
-  t12_LoQueTeFalta: 4.5
-  pausaVueltaAlPajaroInicial: 3.5
-  t13_EsSerFeliz_AntesDeBlanco: 2.5
-  fadeABlanco: 3
+  t01_Bienvenido: 3.3
+  t02_LugarFeliz: 3.4
+  t03_LugarEstupido: 3.3
+  t04_NoSiemprePensar: 3.4
+  t05_VolverseEstupido: 3.1
+  t06_MasFeliz: 3
+  t07_ComoEl_AparecePajaro: 5.6
+  t08_MasEstupido_Material: 5.4
+  t09_MasPrimitivo_Mesh: 6
+  t10_TuBelleza_Bucle: 7.4
+  t11_YaSosInteligente: 7.3
+  t12_LoQueTeFalta: 3.3
+  pausaVueltaAlPajaroInicial: 7
+  t13_EsSerFeliz_AntesDeBlanco: 2.3
+  fadeABlanco: 7
   esperaAntesDeCreditos: 0
   fadeInCreditos: 0
   duracionCreditosVisible: 0
-  esperarFinDeMusica: 1
+  esperarFinDeMusica: 0
   fadeOutFinalCreditos: 0
-  fadeBlancoANegro: 0
+  fadeBlancoANegro: 4.5
 --- !u!4 &893633953
 Transform:
   m_ObjectHideFlags: 0
