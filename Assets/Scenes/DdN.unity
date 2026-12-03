@@ -610,7 +610,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &702038703
 RectTransform:
   m_ObjectHideFlags: 0
@@ -743,7 +743,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!225 &725748480
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1039,11 +1039,11 @@ MonoBehaviour:
   camara: {fileID: 242475919}
   musicaAudioSource: {fileID: 893633951}
   pantallaFade: {fileID: 1181939117}
-  tituloCanvasGroup: {fileID: 702038707}
-  creditosCanvasGroup: {fileID: 725748480}
+  tituloCanvasGroup: {fileID: 0}
+  creditosCanvasGroup: {fileID: 0}
   esperaInicialEnNegro: 1.5
-  fadeInTitulo: 2
-  duracionTituloVisible: 4
+  fadeInTitulo: 0
+  duracionTituloVisible: 0
   fadeOutNegroYTitulo: 2.5
   sobrevueloAntesDeDialogos: 3
   t01_Bienvenido: 3
@@ -1060,13 +1060,13 @@ MonoBehaviour:
   t12_LoQueTeFalta: 4.5
   pausaVueltaAlPajaroInicial: 3.5
   t13_EsSerFeliz_AntesDeBlanco: 2.5
-  fadeABlanco: 6
-  esperaAntesDeCreditos: 1
-  fadeInCreditos: 2.5
-  duracionCreditosVisible: 7
+  fadeABlanco: 3
+  esperaAntesDeCreditos: 0
+  fadeInCreditos: 0
+  duracionCreditosVisible: 0
   esperarFinDeMusica: 1
-  fadeOutFinalCreditos: 1.5
-  fadeBlancoANegro: 2
+  fadeOutFinalCreditos: 0
+  fadeBlancoANegro: 0
 --- !u!4 &893633953
 Transform:
   m_ObjectHideFlags: 0
