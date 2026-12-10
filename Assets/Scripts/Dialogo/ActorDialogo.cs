@@ -9,4 +9,7 @@ public struct ActorDialogo
 
     [Tooltip("Mas chico = mas zoom. (1.2 es plano pecho)")]
     public float nivelDeZoom;
+
+    [Tooltip("Opcional: sonidos de voz propios de este personaje al tipear.")]
+    public AudioClip[] sonidosVoz;
 }

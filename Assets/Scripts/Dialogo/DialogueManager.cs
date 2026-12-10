@@ -53,7 +53,16 @@ public class DialogueManager : MonoBehaviour
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
 
-        if (audioSourceVoces == null) audioSourceVoces = GetComponent<AudioSource>();
+        if (audioSourceVoces == null)
+        {
+            audioSourceVoces = GetComponent<AudioSource>();
+            if (audioSourceVoces == null)
+            {
+                audioSourceVoces = gameObject.AddComponent<AudioSource>();
+                audioSourceVoces.playOnAwake = false;
+                audioSourceVoces.spatialBlend = 0f; // 2D
+            }
+        }
 
         oraciones = new Queue<LineaDeDialogo>();
         if (panelDialogo != null) panelDialogo.SetActive(false);

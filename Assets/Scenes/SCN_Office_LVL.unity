@@ -1998,6 +1998,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: 7701ac1a67e4c5848ad6e2ef55c02996, type: 2}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: sonidosInteraccion.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: actoresEnEscena.Array.data[0].hacerZoom
       value: 1
       objectReference: {fileID: 0}
@@ -2864,38 +2868,6 @@ PrefabInstance:
       propertyPath: playerInventory
       value: 
       objectReference: {fileID: 1499509120}
-    - target: {fileID: 773979438849409677, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-      propertyPath: 'slots.Array.data[0]'
-      value: 
-      objectReference: {fileID: 1401607508}
-    - target: {fileID: 773979438849409677, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-      propertyPath: 'slots.Array.data[1]'
-      value: 
-      objectReference: {fileID: 1352058983}
-    - target: {fileID: 773979438849409677, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-      propertyPath: 'slots.Array.data[2]'
-      value: 
-      objectReference: {fileID: 1770117861}
-    - target: {fileID: 773979438849409677, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-      propertyPath: 'slots.Array.data[3]'
-      value: 
-      objectReference: {fileID: 1965271261}
-    - target: {fileID: 773979438849409677, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-      propertyPath: 'slots.Array.data[4]'
-      value: 
-      objectReference: {fileID: 2116110200}
-    - target: {fileID: 773979438849409677, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-      propertyPath: 'slots.Array.data[5]'
-      value: 
-      objectReference: {fileID: 948867977}
-    - target: {fileID: 773979438849409677, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-      propertyPath: 'slots.Array.data[6]'
-      value: 
-      objectReference: {fileID: 1203681071}
-    - target: {fileID: 773979438849409677, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-      propertyPath: 'slots.Array.data[7]'
-      value: 
-      objectReference: {fileID: 1644529250}
     - target: {fileID: 869770271002591911, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -20625,9 +20597,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 893efdd4a2001f34398d3688e6e0a9f6, type: 2}
   puntoDeAparicion: {fileID: 1038521373}
   audioSource: {fileID: 828433986}
-  sonidosInteraccion:
-  - {fileID: 8300000, guid: 088b858a3a506a144a3f7fd7553bc2fb, type: 3}
-  - {fileID: 8300000, guid: 6b10dc9cffe4d6b45b76266929f59106, type: 3}
+  sonidosInteraccion: []
   anclaDeInteraccion: {fileID: 1482215585}
   anclaDeMirada: {fileID: 784478785}
   actoresEnEscena: []
@@ -24424,17 +24394,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 26f202bb2556fd24195d8c336be3aaee, type: 3}
---- !u!114 &948867977 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 9090749473360025096, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-  m_PrefabInstance: {fileID: 90567826}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!4 &956641427 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2649153868299135973, guid: 26f202bb2556fd24195d8c336be3aaee, type: 3}
@@ -30219,17 +30178,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1202573785}
   m_Mesh: {fileID: 1034878958065774682, guid: 0e21d2020d6062a4ba93d6c372f6b174, type: 3}
---- !u!114 &1203681071 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4437736994894468183, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-  m_PrefabInstance: {fileID: 90567826}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1206376873
 GameObject:
   m_ObjectHideFlags: 0
@@ -33627,6 +33575,7 @@ MonoBehaviour:
     anclaMirada: {fileID: 690966350}
     hacerZoom: 1
     nivelDeZoom: 0.5
+    sonidosVoz: []
   audioSource: {fileID: 1525284085}
   sonidosInteraccion:
   - {fileID: 8300000, guid: c34f2a23262e7c84790cf6b799ccccd6, type: 3}
@@ -33852,6 +33801,10 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: sonidosInteraccion.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: objetosDeRecompensa.Array.size
       value: 1
       objectReference: {fileID: 0}
@@ -34025,17 +33978,6 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -7369275342607637648, guid: 0e21d2020d6062a4ba93d6c372f6b174, type: 3}
---- !u!114 &1352058983 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7332536013554344596, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-  m_PrefabInstance: {fileID: 90567826}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1001 &1354625657
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -35528,17 +35470,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2649153868299135973, guid: 26f202bb2556fd24195d8c336be3aaee, type: 3}
   m_PrefabInstance: {fileID: 222943292}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1401607508 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4639098937169013694, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-  m_PrefabInstance: {fileID: 90567826}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1403419512
 GameObject:
   m_ObjectHideFlags: 0
@@ -37670,6 +37601,10 @@ PrefabInstance:
       propertyPath: 'listaDialogos.Array.data[1]'
       value: 
       objectReference: {fileID: 11400000, guid: 15150810c67c6c746a5f9867922241a0, type: 2}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: sonidosInteraccion.Array.size
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 9068144331513010950, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: m_Sprite
       value: 
@@ -41864,17 +41799,6 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 925196801}
   m_SourcePrefab: {fileID: 100100000, guid: 3be8b5edb8877b748b4f03ff4546bcfa, type: 3}
---- !u!114 &1644529250 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 378523400681427933, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-  m_PrefabInstance: {fileID: 90567826}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1001 &1645106613
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -42232,6 +42156,10 @@ PrefabInstance:
       propertyPath: 'listaDialogos.Array.data[1]'
       value: 
       objectReference: {fileID: 11400000, guid: 7eee04621c8cc7b4a96efa5924123545, type: 2}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: sonidosInteraccion.Array.size
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: actoresEnEscena.Array.data[0].hacerZoom
       value: 1
@@ -44811,17 +44739,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1767357975}
   m_Mesh: {fileID: -8757087134715015575, guid: 228c148286970e047b91ec6dab23de70, type: 3}
---- !u!114 &1770117861 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7285790831924186327, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-  m_PrefabInstance: {fileID: 90567826}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1772620312
 GameObject:
   m_ObjectHideFlags: 0
@@ -47289,6 +47206,10 @@ PrefabInstance:
       propertyPath: 'listaDialogos.Array.data[1]'
       value: 
       objectReference: {fileID: 11400000, guid: 80265c35af3114b4e893a985d11ba7cb, type: 2}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: sonidosInteraccion.Array.size
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 9068144331513010950, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: m_Sprite
       value: 
@@ -50555,17 +50476,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 26f202bb2556fd24195d8c336be3aaee, type: 3}
---- !u!114 &1965271261 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 5683440007078922268, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-  m_PrefabInstance: {fileID: 90567826}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1966632024 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: edd00f84014f01e46a5f828ed10be25d, type: 3}
@@ -55568,17 +55478,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2115816725}
   m_Mesh: {fileID: 8733429697405204941, guid: 0e21d2020d6062a4ba93d6c372f6b174, type: 3}
---- !u!114 &2116110200 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1365194892491610472, guid: d39338385198c55499f24a4ff1fcf8dc, type: 3}
-  m_PrefabInstance: {fileID: 90567826}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &2117965400
 GameObject:
   m_ObjectHideFlags: 0

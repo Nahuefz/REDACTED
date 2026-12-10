@@ -72,12 +72,10 @@ public class DialogosPereyra : MonoBehaviour, IInteractable, IInterceptor
 
     private void LanzarDialogoDirecto()
     {
-        ReproducirSonidoRandom();
-
         if (dialogosDirectos != null && dialogosDirectos.Length > 0)
         {
             int indiceDialogo = Random.Range(0, dialogosDirectos.Length);
-            DialogueManager.Instance.EmpezarDialogo(dialogosDirectos[indiceDialogo], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(dialogosDirectos[indiceDialogo], _cachedInventory, actoresEnEscena, sonidosInteraccion);
         }
     }
 
@@ -108,11 +106,9 @@ public class DialogosPereyra : MonoBehaviour, IInteractable, IInterceptor
 
     private void LanzarDialogoIndirecto()
     {
-        ReproducirSonidoRandom();
-
         if (dialogosIndirectos.Length > 0)
         {
-            DialogueManager.Instance.EmpezarDialogo(dialogosIndirectos[indiceIndirecto], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(dialogosIndirectos[indiceIndirecto], _cachedInventory, actoresEnEscena, sonidosInteraccion);
 
             if (comportamientoRegreso != null)
             {

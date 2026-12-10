@@ -108,15 +108,13 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
 
     private void ProcesarLogicaDeDialogo()
     {
-        ReproducirSonidoRandom();
-
         // Es misión si pide un tipo general o si la lista de objetos tiene elementos
         bool esMision = (tipoRequerido != ItemType.Default || (objetosRequeridos != null && objetosRequeridos.Count > 0));
 
         // 1. Si es de misión y NO ha dado la introducción, la damos primero.
         if (esMision && !introduccionHecha && listaDialogos != null && listaDialogos.Length > 0)
         {
-            DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEscena: actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEnEscena, sonidosInteraccion);
             introduccionHecha = true;
             return;
         }
@@ -130,7 +128,7 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
         else if (listaDialogos != null && listaDialogos.Length > 0)
         {
             int indiceDialogo = Random.Range(0, listaDialogos.Length);
-            DialogueManager.Instance.EmpezarDialogo(listaDialogos[indiceDialogo], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(listaDialogos[indiceDialogo], _cachedInventory, actoresEnEscena, sonidosInteraccion);
         }
         else
         {
@@ -241,7 +239,7 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
     {
         if (data != null)
         {
-            DialogueManager.Instance.EmpezarDialogo(data, _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(data, _cachedInventory, actoresEnEscena, sonidosInteraccion);
         }
         else
         {
