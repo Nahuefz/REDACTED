@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
@@ -11,16 +12,38 @@ public class DialogueManager : MonoBehaviour
     private ActorDialogo[] actoresActuales;
     private PlayerAlignment playerAlignmentCache;
 
-    [Header("Componentes UI")] public GameObject panelDialogo;
+    [Header("Componentes UI")]
+    public GameObject panelDialogo;
     public TextMeshProUGUI textoNombre;
     public TextMeshProUGUI textoDialogo;
     public GameObject iconoContinuar;
 
-    [Header("Nota")] public GameObject notaEnCamara;
+    [Header("Nota")]
+    public GameObject notaEnCamara;
+
+    [Header("Maquina de Escribir")]
+    public bool usarEfectoMaquina = true;
+    public float tiempoEntreLetras = 0.045f;
+
+    [Header("Sonidos tipo Animal Crossing")]
+    public AudioSource audioSourceVoces;
+    [Tooltip("Sonidos por defecto si el NPC no pasa su propia lista.")]
+    public AudioClip[] sonidosLetras;
+    [Tooltip("Cada cuantas letras suena un blip (2 o 3 suele quedar bien).")]
+    public int sonarCadaCuantasLetras = 2;
+    [Range(0.5f, 1.5f)] public float pitchMin = 0.9f;
+    [Range(0.5f, 1.5f)] public float pitchMax = 1.15f;
 
     private Queue<LineaDeDialogo> oraciones;
+    private Coroutine _rutinaEscritura;
+    private string _textoLineaActual;
+    private AudioClip[] _sonidosDialogoActual;
+    private AudioClip[] _sonidosLineaActual;
+
     private bool talking = false;
     private bool looking = false;
+
+    public bool EstaEscribiendo { get; private set; }
 
     [SerializeField] Image interactButtonImage;
     private Inventory _currentInventory;
@@ -30,26 +53,35 @@ public class DialogueManager : MonoBehaviour
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
 
-        oraciones = new Queue<LineaDeDialogo>();
-        panelDialogo.SetActive(false);
+        if (audioSourceVoces == null) audioSourceVoces = GetComponent<AudioSource>();
 
+        oraciones = new Queue<LineaDeDialogo>();
+        if (panelDialogo != null) panelDialogo.SetActive(false);
         if (notaEnCamara != null) notaEnCamara.SetActive(false);
     }
 
     private void Update()
     {
-        if (talking && Mouse.current.leftButton.wasPressedThisFrame) MostrarSiguienteOracion();
+        if (talking && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            MostrarSiguienteOracion();
+        }
     }
 
-    public void EmpezarDialogo(DialogoData dialogo, Inventory inventory, ActorDialogo[] actoresEscena = null)
+    public void EmpezarDialogo(
+        DialogoData dialogo,
+        Inventory inventory = null,
+        ActorDialogo[] actoresEscena = null,
+        AudioClip[] sonidosVoz = null)
     {
         _currentInventory = inventory;
         talking = true;
-        panelDialogo.SetActive(true);
-
+        if (panelDialogo != null) panelDialogo.SetActive(true);
         if (interactButtonImage != null) interactButtonImage.enabled = false;
 
         actoresActuales = actoresEscena;
+        _sonidosDialogoActual = (sonidosVoz != null && sonidosVoz.Length > 0) ? sonidosVoz : sonidosLetras;
+
         if (playerAlignmentCache == null)
         {
             GameObject p = GameObject.FindGameObjectWithTag("Player");
@@ -75,6 +107,13 @@ public class DialogueManager : MonoBehaviour
 
     public void MostrarSiguienteOracion()
     {
+        // Si todavia se esta escribiendo, completamos la frase al instante
+        if (EstaEscribiendo)
+        {
+            CompletarOracionActual();
+            return;
+        }
+
         if (oraciones.Count == 0)
         {
             TerminarDialogo();
@@ -83,36 +122,40 @@ public class DialogueManager : MonoBehaviour
 
         LineaDeDialogo oracionActual = oraciones.Dequeue();
 
-        textoNombre.text = oracionActual.nombrePersonaje;
-        textoDialogo.text = oracionActual.texto;
+        if (textoNombre != null) textoNombre.text = oracionActual.nombrePersonaje;
 
-        // Logica de alineacion de camara (del merge)
-        if (actoresActuales != null && playerAlignmentCache != null)
+        // Sonidos base para esta linea
+        _sonidosLineaActual = _sonidosDialogoActual;
+
+        // Logica de camara y override de voz por actor
+        if (actoresActuales != null)
         {
             foreach (ActorDialogo actor in actoresActuales)
             {
-                if (actor.nombreEnElScript == oracionActual.nombrePersonaje && actor.anclaMirada != null)
+                if (actor.nombreEnElScript == oracionActual.nombrePersonaje)
                 {
-                    playerAlignmentCache.CambiarMirada(actor.anclaMirada, actor.hacerZoom, actor.nivelDeZoom);
+                    if (playerAlignmentCache != null && actor.anclaMirada != null)
+                    {
+                        playerAlignmentCache.CambiarMirada(actor.anclaMirada, actor.hacerZoom, actor.nivelDeZoom);
+                    }
+
+                    if (actor.sonidosVoz != null && actor.sonidosVoz.Length > 0)
+                    {
+                        _sonidosLineaActual = actor.sonidosVoz;
+                    }
                     break;
                 }
             }
         }
 
-        // Logica de la nota (tuya)
+        // Logica de la nota
         if (oracionActual.imagen != null)
         {
             if (notaEnCamara != null)
             {
                 SpriteRenderer image = notaEnCamara.GetComponentInChildren<SpriteRenderer>();
                 if (image != null) image.sprite = oracionActual.imagen;
-                
                 notaEnCamara.SetActive(true);
-                
-                //if (notaEnCamara.TryGetComponent(out BasicItem item) && _currentInventory != null)
-                //{
-                //    _currentInventory.TryAddItem(item.data);
-                //}
             }
         }
         else
@@ -120,15 +163,101 @@ public class DialogueManager : MonoBehaviour
             if (notaEnCamara != null) notaEnCamara.SetActive(false);
         }
 
-        iconoContinuar.SetActive(oraciones.Count > 0);
+        // Arrancamos escritura
+        _textoLineaActual = oracionActual.texto;
+        if (_rutinaEscritura != null) StopCoroutine(_rutinaEscritura);
+
+        if (usarEfectoMaquina)
+        {
+            if (iconoContinuar != null) iconoContinuar.SetActive(false);
+            _rutinaEscritura = StartCoroutine(EscribirLetraPorLetra(_textoLineaActual));
+        }
+        else
+        {
+            textoDialogo.text = _textoLineaActual;
+            textoDialogo.maxVisibleCharacters = int.MaxValue;
+            EstaEscribiendo = false;
+            if (iconoContinuar != null) iconoContinuar.SetActive(oraciones.Count > 0);
+        }
+    }
+
+    private void CompletarOracionActual()
+    {
+        if (_rutinaEscritura != null)
+        {
+            StopCoroutine(_rutinaEscritura);
+            _rutinaEscritura = null;
+        }
+
+        textoDialogo.text = _textoLineaActual;
+        textoDialogo.maxVisibleCharacters = int.MaxValue;
+        EstaEscribiendo = false;
+
+        if (iconoContinuar != null) iconoContinuar.SetActive(oraciones.Count > 0);
+    }
+
+    private IEnumerator EscribirLetraPorLetra(string textoCompleto)
+    {
+        EstaEscribiendo = true;
+        textoDialogo.text = textoCompleto;
+        textoDialogo.maxVisibleCharacters = 0;
+        textoDialogo.ForceMeshUpdate();
+
+        int totalCaracteres = textoDialogo.textInfo.characterCount;
+        int contadorSonido = 0;
+
+        for (int i = 0; i < totalCaracteres; i++)
+        {
+            textoDialogo.maxVisibleCharacters = i + 1;
+
+            char letra = textoDialogo.textInfo.characterInfo[i].character;
+            if (!char.IsWhiteSpace(letra))
+            {
+                if (contadorSonido % Mathf.Max(1, sonarCadaCuantasLetras) == 0)
+                {
+                    ReproducirSonidoLetra();
+                }
+                contadorSonido++;
+            }
+
+            yield return new WaitForSeconds(tiempoEntreLetras);
+        }
+
+        EstaEscribiendo = false;
+        _rutinaEscritura = null;
+        if (iconoContinuar != null) iconoContinuar.SetActive(oraciones.Count > 0);
+    }
+
+    private void ReproducirSonidoLetra()
+    {
+        AudioClip[] clips = (_sonidosLineaActual != null && _sonidosLineaActual.Length > 0)
+            ? _sonidosLineaActual
+            : sonidosLetras;
+
+        if (audioSourceVoces == null || clips == null || clips.Length == 0) return;
+
+        AudioClip clip = clips[Random.Range(0, clips.Length)];
+        if (clip == null) return;
+
+        audioSourceVoces.pitch = Random.Range(pitchMin, pitchMax);
+        audioSourceVoces.PlayOneShot(clip);
     }
 
     public void TerminarDialogo()
     {
+        if (_rutinaEscritura != null)
+        {
+            StopCoroutine(_rutinaEscritura);
+            _rutinaEscritura = null;
+        }
+
+        EstaEscribiendo = false;
         talking = false;
         _currentInventory = null;
-        panelDialogo.SetActive(false);
+        _sonidosDialogoActual = null;
+        _sonidosLineaActual = null;
 
+        if (panelDialogo != null) panelDialogo.SetActive(false);
         if (notaEnCamara != null) notaEnCamara.SetActive(false);
         if (interactButtonImage != null) interactButtonImage.enabled = looking;
         if (playerAlignmentCache != null) playerAlignmentCache.RestaurarFOV();
