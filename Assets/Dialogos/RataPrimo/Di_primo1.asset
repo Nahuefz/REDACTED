@@ -24,14 +24,19 @@ MonoBehaviour:
     texto: No esta tan facil la cosa aca abajo. Si te descubren fuiste!
     imagen: {fileID: 0}
   - nombrePersonaje: 
-    texto: Escuchame. Queres salir? Traeme lo que te pido y yo te saco.
+    texto: Cucha... No te puedo sacar si no me traes algo super importante. Sin eso
+      no puedo abrir la puerta.
     imagen: {fileID: 0}
   - nombrePersonaje: 
-    texto: 'Necesito un frasco de nitroglicerina, aserrin y un mapa de estos tuneles. '
+    texto: "Tenes que ir al mundo de las primitivas y encontrarlo a \xC9l, P\xE1jaro\u2122."
     imagen: {fileID: 0}
   - nombrePersonaje: 
-    texto: Una papa. Yo no me puedo meter a esas habitaciones a buscarla, muy peligroso.
+    texto: Una papa.
     imagen: {fileID: 0}
   - nombrePersonaje: 
-    texto: Capaz vos tenes mas suerte...
+    texto: "Ah, y no confies en todos, algunos se creen amigos de \xC9l, P\xE1jaro\u2122
+      porque son aerodinamicos."
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: No les creas una mierda a esos.
     imagen: {fileID: 0}
