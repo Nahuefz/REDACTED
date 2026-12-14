@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using Unity.Cinemachine;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -19,13 +21,26 @@ public class MovingPlatformBehaviour : MonoBehaviour
 
     private void OnCollisionEnter(Collision other)
     {
-        if (other.gameObject.CompareTag("Player") && !_isFading)
+        if (other.gameObject.CompareTag("Player"))
         {
-            StartCoroutine(FadeDisableAndReset());
+            other.transform.SetParent(transform);
+
+            if (!_isFading)
+            {
+                StartCoroutine(FadeDisableAndReset(other.transform));
+            }
         }
     }
 
-    private IEnumerator FadeDisableAndReset()
+    private void OnCollisionExit(Collision collision)
+    {
+        if (collision.gameObject.CompareTag("Player"))
+        {
+            collision.transform.SetParent(null);
+        }
+    }
+
+    private IEnumerator FadeDisableAndReset(Transform player)
     {
         _isFading = true;
         Color currentColor = _meshRenderer.material.color;
@@ -37,7 +52,10 @@ public class MovingPlatformBehaviour : MonoBehaviour
             _meshRenderer.material.color = currentColor;
             yield return null;
         }
-        
+        if (player != null && player.parent == transform)
+        {
+            player.SetParent(null);
+        }
         currentColor.a = 0f;
         _meshRenderer.material.color = currentColor;
         if (_collider != null) _collider.enabled = false;
