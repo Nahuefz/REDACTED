@@ -137,6 +137,626 @@ public class ObjetoModular : MonoBehaviour
 ```
 </file>
 
+<file path="D:\GitHub\REDACTED\Assets\Scripts\DdN\AnimadorSpritesUI.cs">
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+[RequireComponent(typeof(Image))]
+public class AnimadorSpritesUI : MonoBehaviour
+{
+    public Sprite[] frames;
+    [Tooltip("Cuadros por segundo (entre 6 y 12 suele quedar bien para estilo dibujado/stop-motion).")]
+    public float fps = 8f;
+
+    private Image _imagen;
+    private float _timer;
+    private int _indiceActual;
+
+    private void Awake()
+    {
+        _imagen = GetComponent<Image>();
+    }
+
+    private void OnEnable()
+    {
+        _timer = 0f;
+        _indiceActual = 0;
+        if (frames != null && frames.Length > 0 && frames[0] != null)
+        {
+            _imagen.sprite = frames[0];
+        }
+    }
+
+    private void Update()
+    {
+        if (frames == null || frames.Length <= 1 || fps <= 0f) return;
+
+        _timer += Time.deltaTime;
+        float duracionFrame = 1f / fps;
+
+        if (_timer >= duracionFrame)
+        {
+            _timer -= duracionFrame;
+            _indiceActual = (_indiceActual + 1) % frames.Length;
+            _imagen.sprite = frames[_indiceActual];
+        }
+    }
+}.
+```
+</file>
+.
+<file path="D:\GitHub\REDACTED\Assets\Scripts\DdN\CamaraCinematica.cs">
+```csharp
+using UnityEngine;
+
+public class CamaraCinematica : MonoBehaviour
+{
+    public Transform objetivo;
+    public float velocidadRotacion = 2.5f;
+
+    private bool _siguiendo = false;
+
+    private void Update()
+    {
+        if (!_siguiendo || objetivo == null) return;
+
+        Vector3 direccion = objetivo.position - transform.position;
+        if (direccion.sqrMagnitude < 0.001f) return;
+
+        Quaternion rotacionDeseada = Quaternion.LookRotation(direccion);
+        transform.rotation = Quaternion.Slerp(transform.rotation, rotacionDeseada, Time.deltaTime * velocidadRotacion);
+    }
+
+    [ContextMenu("Empezar a seguir")]
+    public void EmpezarASeguir(Transform nuevoObjetivo = null)
+    {
+        if (nuevoObjetivo != null) objetivo = nuevoObjetivo;
+        _siguiendo = true;
+    }
+
+    public void DejarDeSeguir()
+    {
+        _siguiendo = false;
+    }
+}.
+```
+</file>
+.
+<file path="D:\GitHub\REDACTED\Assets\Scripts\DdN\CinematicaDirector.cs">
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class CinematicaDirector : MonoBehaviour
+{
+    [Header("Referencias de Escena")]
+    public DialogoData dialogoCinematica;
+    public PajaroCinematica pajaro;
+    public CamaraCinematica camara;
+    public AudioSource musicaAudioSource;
+
+    [Header("UI (Fades y Loops)")]
+    public Image pantallaFade;
+    public CanvasGroup tituloCanvasGroup;
+    public CanvasGroup creditosCanvasGroup;
+
+    [Header("Tiempos - Intro (en segundos)")]
+    public float esperaInicialEnNegro = 1.5f;
+    public float fadeInTitulo = 2.0f;
+    public float duracionTituloVisible = 4.0f;
+    public float fadeOutNegroYTitulo = 2.5f;
+    public float sobrevueloAntesDeDialogos = 3.0f;
+
+    [Header("Tiempos de lectura DESPUÉS de que termina de escribir cada frase")]
+    public float t01_Bienvenido = 3.0f;
+    public float t02_LugarFeliz = 3.0f;
+    public float t03_LugarEstupido = 3.5f;
+    public float t04_NoSiemprePensar = 3.5f;
+    public float t05_VolverseEstupido = 3.5f;
+    public float t06_MasFeliz = 3.5f;
+    public float t07_ComoEl_AparecePajaro = 5.0f;
+    public float t08_MasEstupido_Material = 5.0f;
+    public float t09_MasPrimitivo_Mesh = 5.5f;
+    public float t10_TuBelleza_Bucle = 5.5f;
+    public float t11_YaSosInteligente = 5.5f;
+    public float t12_LoQueTeFalta = 4.5f;
+
+    [Header("Tiempos - Climax y Final")]
+    public float pausaVueltaAlPajaroInicial = 3.5f;
+    public float t13_EsSerFeliz_AntesDeBlanco = 2.5f;
+    public float fadeABlanco = 6.0f;
+    public float esperaAntesDeCreditos = 1.0f;
+    public float fadeInCreditos = 2.5f;
+    public float duracionCreditosVisible = 7f;
+    [Tooltip("Si Bella todavía está sonando después de esos segundos, espera a que termine antes de cerrar.")]
+    public bool esperarFinDeMusica = true;
+    public float fadeOutFinalCreditos = 1.5f;
+    public float fadeBlancoANegro = 2.0f;
+
+    private float _tiempoInicio;
+
+    private void Start()
+    {
+        PrepararEstadoInicial();
+        StartCoroutine(EjecutarCinematica());
+    }
+
+    private void PrepararEstadoInicial()
+    {
+        // Pantalla arranca en negro opaco
+        if (pantallaFade != null)
+        {
+            pantallaFade.gameObject.SetActive(true);
+            pantallaFade.color = new Color(0f, 0f, 0f, 1f);
+        }
+
+        // Título y Créditos arrancan invisibles
+        if (tituloCanvasGroup != null)
+        {
+            tituloCanvasGroup.alpha = 0f;
+            tituloCanvasGroup.gameObject.SetActive(false);
+        }
+
+        if (creditosCanvasGroup != null)
+        {
+            creditosCanvasGroup.alpha = 0f;
+            creditosCanvasGroup.gameObject.SetActive(false);
+        }
+    }
+
+    private IEnumerator EjecutarCinematica()
+    {
+        _tiempoInicio = Time.time;
+
+        // 1. Pantalla en negro. Empieza la canción.
+        if (musicaAudioSource != null) musicaAudioSource.Play();
+        LogTiempo("Inicio - Música arrancando en negro");
+        yield return new WaitForSeconds(esperaInicialEnNegro);
+
+        // 2. Título con animación en loop aparece en fade.
+        LogTiempo("Fade-in Título");
+        if (tituloCanvasGroup != null)
+        {
+            tituloCanvasGroup.gameObject.SetActive(true);
+            yield return StartCoroutine(FadeCanvasGroup(tituloCanvasGroup, 0f, 1f, fadeInTitulo));
+        }
+
+        yield return new WaitForSeconds(duracionTituloVisible);
+
+        // 3. La pantalla en negro desaparece en fade junto con el título.
+        LogTiempo("Fade-out Negro + Título (se revela el piso)");
+        if (tituloCanvasGroup != null)
+        {
+            StartCoroutine(FadeCanvasGroup(tituloCanvasGroup, 1f, 0f, fadeOutNegroYTitulo, desactivarAlFinal: true));
+        }
+        yield return StartCoroutine(FadeImagen(pantallaFade, Color.black, 1f, 0f, fadeOutNegroYTitulo));
+
+        // Sobrevuelo solo antes del primer diálogo
+        yield return new WaitForSeconds(sobrevueloAntesDeDialogos);
+
+        // --- BLOQUE DE DIÁLOGOS ---
+
+        // Línea 1: "Bienvenido a ninguna parte."
+        LogTiempo("Línea 1: Bienvenido a ninguna parte.");
+        DialogueManager.Instance.EmpezarDialogo(dialogoCinematica);
+        yield return EsperarEscrituraYPausa(t01_Bienvenido);
+
+        // Línea 2: "Un lugar para ser feliz."
+        yield return AvanzarLinea("Línea 2: Un lugar para ser feliz.", t02_LugarFeliz);
+
+        // Línea 3: "Un lugar para ser estúpido."
+        yield return AvanzarLinea("Línea 3: Un lugar para ser estúpido.", t03_LugarEstupido);
+
+        // Línea 4: "Porque no siempre tenés que pensar."
+        yield return AvanzarLinea("Línea 4: Porque no siempre tenés que pensar.", t04_NoSiemprePensar);
+
+        // Línea 5: "Hay que volverse más estúpido."
+        yield return AvanzarLinea("Línea 5: Hay que volverse más estúpido.", t05_VolverseEstupido);
+
+        // Línea 6: "Más feliz."
+        yield return AvanzarLinea("Línea 6: Más feliz.", t06_MasFeliz);
+
+        // Línea 7: "Como él…" -> Aparece el pájaro y la cámara empieza a seguirlo
+        if (pajaro != null) pajaro.Aparecer();
+        if (camara != null && pajaro != null) camara.EmpezarASeguir(pajaro.transform);
+        yield return AvanzarLinea("Línea 7: Como él… (Aparece pájaro)", t07_ComoEl_AparecePajaro);
+
+        // Línea 8: "Más estúpido." -> Se aleja y cambia de material
+        if (pajaro != null)
+        {
+            pajaro.AlejarUnPaso();
+            pajaro.CambiarMaterial();
+        }
+        yield return AvanzarLinea("Línea 8: Más estúpido. (Cambia material)", t08_MasEstupido_Material);
+
+        // Línea 9: "Más primitivo." -> Se aleja y cambia a 1 primitiva
+        if (pajaro != null)
+        {
+            pajaro.AlejarUnPaso();
+            pajaro.CambiarAPrimitivaUnica();
+        }
+        yield return AvanzarLinea("Línea 9: Más primitivo. (1ra primitiva)", t09_MasPrimitivo_Mesh);
+
+        // Línea 10: "Tu belleza no es que tanto te esforzas en ser inteligente." -> Se aleja y arranca bucle
+        if (pajaro != null)
+        {
+            pajaro.AlejarUnPaso();
+            pajaro.IniciarBuclePrimitivas();
+        }
+        yield return AvanzarLinea("Línea 10: Tu belleza... (Bucle de primitivas)", t10_TuBelleza_Bucle);
+
+        // Línea 11: "Porque ya sos inteligente." -> Se aleja
+        if (pajaro != null) pajaro.AlejarUnPaso();
+        yield return AvanzarLinea("Línea 11: Porque ya sos inteligente.", t11_YaSosInteligente);
+
+        // Línea 12: "Lo que te falta…" -> Se aleja
+        if (pajaro != null) pajaro.AlejarUnPaso();
+        yield return AvanzarLinea("Línea 12: Lo que te falta…", t12_LoQueTeFalta);
+
+        // El bucle vuelve a ser el pájaro inicial
+        LogTiempo("Vuelve al pájaro inicial");
+        if (pajaro != null) pajaro.VolverAlPajaroInicial();
+        yield return new WaitForSeconds(pausaVueltaAlPajaroInicial);
+
+        // Línea 13: "...Es ser feliz." -> El pájaro vuela al cielo mientras funde a blanco
+        LogTiempo("Línea 13: ...Es ser feliz. (Escape al cielo + Fade a blanco)");
+        DialogueManager.Instance.MostrarSiguienteOracion();
+        if (pajaro != null) pajaro.VolarAlCielo();
+
+        yield return EsperarEscrituraYPausa(t13_EsSerFeliz_AntesDeBlanco);
+
+        // Fundido a blanco mientras el pájaro se pierde en el cielo
+        yield return StartCoroutine(FadeImagen(pantallaFade, Color.white, 0f, 1f, fadeABlanco));
+
+        // Cerramos el panel de diálogo ya tapado por el blanco
+        DialogueManager.Instance.TerminarDialogo();
+
+        yield return new WaitForSeconds(esperaAntesDeCreditos);
+
+        // Créditos con animación en loop aparecen
+        LogTiempo("Fade-in Créditos");
+        if (creditosCanvasGroup != null)
+        {
+            creditosCanvasGroup.gameObject.SetActive(true);
+            yield return StartCoroutine(FadeCanvasGroup(creditosCanvasGroup, 0f, 1f, fadeInCreditos));
+        }
+
+        LogTiempo("Fin de secuencia (créditos en loop)");
+
+        // Espera mínima para leer los créditos
+        yield return new WaitForSeconds(duracionCreditosVisible);
+
+        // Si la canción todavía no terminó, espera hasta el final exacto de Bella
+        if (esperarFinDeMusica && musicaAudioSource != null)
+        {
+            yield return new WaitWhile(() => musicaAudioSource.isPlaying);
+        }
+
+        // Desvanece los créditos y pasa la pantalla de blanco a negro al mismo tiempo
+        if (creditosCanvasGroup != null && fadeOutFinalCreditos > 0f)
+        {
+            StartCoroutine(FadeCanvasGroup(creditosCanvasGroup, 1f, 0f, fadeOutFinalCreditos));
+        }
+        yield return StartCoroutine(FadeColorImagen(pantallaFade, Color.white, Color.black, fadeBlancoANegro));
+
+        // Medio segundo en negro para que no corte seco la ventana
+        yield return new WaitForSeconds(0.5f);
+
+        LogTiempo("Cerrando aplicación...");
+        CerrarPrograma();
+    }
+
+    // --- HELPERS ---
+
+    private IEnumerator AvanzarLinea(string etiquetaLog, float pausaDespuesDeEscribir)
+    {
+        LogTiempo(etiquetaLog);
+        DialogueManager.Instance.MostrarSiguienteOracion();
+        yield return EsperarEscrituraYPausa(pausaDespuesDeEscribir);
+    }
+
+    private IEnumerator EsperarEscrituraYPausa(float pausaExtra)
+    {
+        yield return new WaitWhile(() => DialogueManager.Instance.EstaEscribiendo);
+        yield return new WaitForSeconds(pausaExtra);
+    }
+
+    private IEnumerator FadeImagen(Image img, Color colorBase, float alphaInicio, float alphaFin, float duracion)
+    {
+        if (img == null) yield break;
+
+        float t = 0f;
+        while (t < duracion)
+        {
+            t += Time.deltaTime;
+            float a = Mathf.Lerp(alphaInicio, alphaFin, t / duracion);
+            img.color = new Color(colorBase.r, colorBase.g, colorBase.b, a);
+            yield return null;
+        }
+        img.color = new Color(colorBase.r, colorBase.g, colorBase.b, alphaFin);
+    }
+
+    private IEnumerator FadeColorImagen(Image img, Color colorInicio, Color colorFin, float duracion)
+    {
+        if (img == null) yield break;
+
+        float t = 0f;
+        while (t < duracion)
+        {
+            t += Time.deltaTime;
+            img.color = Color.Lerp(colorInicio, colorFin, t / duracion);
+            yield return null;
+        }
+        img.color = colorFin;
+    }
+
+    private IEnumerator FadeCanvasGroup(CanvasGroup cg, float alphaInicio, float alphaFin, float duracion, bool desactivarAlFinal = false)
+    {
+        if (cg == null) yield break;
+
+        float t = 0f;
+        while (t < duracion)
+        {
+            t += Time.deltaTime;
+            cg.alpha = Mathf.Lerp(alphaInicio, alphaFin, t / duracion);
+            yield return null;
+        }
+        cg.alpha = alphaFin;
+
+        if (desactivarAlFinal) cg.gameObject.SetActive(false);
+    }
+
+    private void LogTiempo(string mensaje)
+    {
+        float transcurrido = Time.time - _tiempoInicio;
+        int min = Mathf.FloorToInt(transcurrido / 60f);
+        float seg = transcurrido % 60f;
+        Debug.Log($"[Cinemática {min:00}:{seg:00.0}] {mensaje}");
+    }
+
+    private void Update()
+    {
+        if (UnityEngine.InputSystem.Keyboard.current != null &&
+            UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            CerrarPrograma();
+        }
+    }
+
+    private void CerrarPrograma()
+    {
+        Application.Quit();
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
+    }
+}.
+```
+</file>
+.
+<file path="D:\GitHub\REDACTED\Assets\Scripts\DdN\PajaroCinematica.cs">
+```csharp
+using System.Collections;
+using UnityEngine;
+
+public class PajaroCinematica : MonoBehaviour
+{
+    [Header("Referencias (si los dejás vacíos los busca solo)")]
+    public MeshFilter meshFilter;
+    public MeshRenderer meshRenderer;
+
+    [Header("Aparición y Alejamiento")]
+    [Tooltip("Opcional: un Empty detrás o al costado de la cámara para que entre planeando. Si está vacío aparece directo en su lugar.")]
+    public Transform puntoEntrada;
+    [Tooltip("Cuánto se aleja en cada diálogo (X=costado, Y=arriba, Z=adelante).")]
+    public Vector3 avancePorDialogo = new Vector3(0f, 1.2f, 3.5f);
+    public float velocidadMovimiento = 2.5f;
+
+    [Header("Planeo sutil (poné 0 si lo querés quieto)")]
+    public float amplitudPlaneo = 0.15f;
+    public float velocidadPlaneo = 2f;
+    public float inclinacionPlaneo = 4f;
+
+    [Header("Transformaciones")]
+    public Material materialEstupido;
+    public Mesh meshPrimeraPrimitiva;
+    public Mesh[] meshesPrimitivas;
+    public float intervaloBuclePrimitivas = 0.25f;
+    public bool restaurarMaterialAlVolver = true;
+
+    [Tooltip("Por si el tamaño del pájaro es muy distinto al de las primitivas de Unity (que miden 1m).")]
+    public bool usarEscalaParaPrimitivas = false;
+    public Vector3 escalaPrimitivas = Vector3.one;
+
+    [Header("Escape final al cielo")]
+    public Vector3 direccionEscape = new Vector3(0f, 1.5f, 1f);
+    public float velocidadEscapeInicial = 10f;
+    public float aceleracionEscape = 8f;
+
+    [Header("Inicio")]
+    public bool empezarOculto = true;
+
+    private Mesh _meshOriginal;
+    private Material _materialOriginal;
+    private Vector3 _escalaOriginal;
+    private Vector3 _posicionInicialEscena;
+    private Quaternion _rotacionOriginal;
+
+    private Vector3 _posicionBase;
+    private Vector3 _posicionObjetivo;
+    private bool _activo = false;
+    private bool _escapando = false;
+    private float _velocidadActualEscape;
+    private Coroutine _rutinaBucle;
+
+    private void Awake()
+    {
+        if (meshFilter == null) meshFilter = GetComponentInChildren<MeshFilter>();
+        if (meshRenderer == null) meshRenderer = GetComponentInChildren<MeshRenderer>();
+
+        if (meshFilter != null) _meshOriginal = meshFilter.sharedMesh;
+        if (meshRenderer != null) _materialOriginal = meshRenderer.sharedMaterial;
+
+        _escalaOriginal = transform.localScale;
+        _posicionInicialEscena = transform.position;
+        _rotacionOriginal = transform.rotation;
+        _posicionBase = _posicionInicialEscena;
+        _posicionObjetivo = _posicionInicialEscena;
+    }
+
+    private void Start()
+    {
+        if (empezarOculto && meshRenderer != null)
+        {
+            meshRenderer.enabled = false;
+        }
+    }
+
+    private void Update()
+    {
+        if (!_activo) return;
+
+        if (_escapando)
+        {
+            _velocidadActualEscape += aceleracionEscape * Time.deltaTime;
+            _posicionBase += direccionEscape.normalized * (_velocidadActualEscape * Time.deltaTime);
+        }
+        else
+        {
+            _posicionBase = Vector3.Lerp(_posicionBase, _posicionObjetivo, Time.deltaTime * velocidadMovimiento);
+        }
+
+        // Flotación y leve balanceo de planeo
+        float flotacionY = Mathf.Sin(Time.time * velocidadPlaneo) * amplitudPlaneo;
+        transform.position = _posicionBase + Vector3.up * flotacionY;
+
+        float roll = Mathf.Sin(Time.time * velocidadPlaneo * 0.7f) * inclinacionPlaneo;
+        transform.rotation = _rotacionOriginal * Quaternion.Euler(0f, 0f, roll);
+    }
+
+    // --- ACCIONES PARA LA CORRUTINA MAESTRA ---
+
+    [ContextMenu("1. Aparecer")]
+    public void Aparecer()
+    {
+        _activo = true;
+        _escapando = false;
+        if (meshRenderer != null) meshRenderer.enabled = true;
+
+        _posicionObjetivo = _posicionInicialEscena;
+        _posicionBase = (puntoEntrada != null) ? puntoEntrada.position : _posicionInicialEscena;
+        transform.position = _posicionBase;
+    }
+
+    [ContextMenu("2. Alejar un paso")]
+    public void AlejarUnPaso()
+    {
+        _posicionObjetivo += avancePorDialogo;
+    }
+
+    [ContextMenu("3. Cambiar Material")]
+    public void CambiarMaterial()
+    {
+        if (meshRenderer != null && materialEstupido != null)
+        {
+            meshRenderer.material = materialEstupido;
+        }
+    }
+
+    [ContextMenu("4. Cambiar a 1 Primitiva")]
+    public void CambiarAPrimitivaUnica()
+    {
+        if (meshFilter != null && meshPrimeraPrimitiva != null)
+        {
+            meshFilter.mesh = meshPrimeraPrimitiva;
+            if (usarEscalaParaPrimitivas) transform.localScale = escalaPrimitivas;
+        }
+    }
+
+    [ContextMenu("5. Iniciar Bucle Primitivas")]
+    public void IniciarBuclePrimitivas()
+    {
+        if (meshesPrimitivas == null || meshesPrimitivas.Length == 0) return;
+        if (_rutinaBucle != null) StopCoroutine(_rutinaBucle);
+        _rutinaBucle = StartCoroutine(BuclePrimitivasRoutine());
+    }
+
+    private IEnumerator BuclePrimitivasRoutine()
+    {
+        if (usarEscalaParaPrimitivas) transform.localScale = escalaPrimitivas;
+
+        int indice = 0;
+        while (true)
+        {
+            if (meshFilter != null && meshesPrimitivas[indice] != null)
+            {
+                meshFilter.mesh = meshesPrimitivas[indice];
+            }
+            indice = (indice + 1) % meshesPrimitivas.Length;
+            yield return new WaitForSeconds(intervaloBuclePrimitivas);
+        }
+    }
+
+    [ContextMenu("6. Volver al Pajaro Inicial")]
+    public void VolverAlPajaroInicial()
+    {
+        if (_rutinaBucle != null)
+        {
+            StopCoroutine(_rutinaBucle);
+            _rutinaBucle = null;
+        }
+
+        if (meshFilter != null && _meshOriginal != null)
+        {
+            meshFilter.mesh = _meshOriginal;
+        }
+
+        if (restaurarMaterialAlVolver && meshRenderer != null && _materialOriginal != null)
+        {
+            meshRenderer.material = _materialOriginal;
+        }
+
+        transform.localScale = _escalaOriginal;
+    }
+
+    [ContextMenu("7. Volar al Cielo")]
+    public void VolarAlCielo()
+    {
+        _escapando = true;
+        _velocidadActualEscape = velocidadEscapeInicial;
+    }
+}.
+```
+</file>
+.
+<file path="D:\GitHub\REDACTED\Assets\Scripts\DdN\PisoInfinito.cs">
+```csharp
+using UnityEngine;
+
+public class PisoInfinito : MonoBehaviour
+{
+    public Vector2 velocidadScroll = new Vector2(0f, 5f); // Probá positivo o negativo según hacia dónde miran las rayas
+    private Renderer _rend;
+    private Vector2 _offset;
+
+    private void Awake()
+    {
+        _rend = GetComponent<Renderer>();
+    }
+
+    private void Update()
+    {
+        _offset += velocidadScroll * Time.deltaTime;
+        // En URP Unlit/Lit, la textura principal se llama "_BaseMap"
+        _rend.material.SetTextureOffset("_BaseMap", _offset);
+    }
+}.
+```
+</file>
+.
 <file path="D:\GitHub\REDACTED\Assets\Scripts\Dialogo\ActorDialogo.cs">
 ```csharp
 using UnityEngine;
@@ -150,8 +770,10 @@ public struct ActorDialogo
 
     [Tooltip("Mas chico = mas zoom. (1.2 es plano pecho)")]
     public float nivelDeZoom;
-}
-.
+
+    [Tooltip("Opcional: sonidos de voz propios de este personaje al tipear.")]
+    public AudioClip[] sonidosVoz;
+}.
 ```
 </file>
 .
@@ -235,9 +857,8 @@ public class DialogoPuerta : MonoBehaviour, IInteractable
         }
         else
         {
-            ReproducirSonidoRandom();
             //El Jefe
-            if (dialogoJefe != null) DialogueManager.Instance.EmpezarDialogo(dialogoJefe, inventory, elJefe);
+            if (dialogoJefe != null) DialogueManager.Instance.EmpezarDialogo(dialogoJefe, inventory, elJefe, sonidosInteraccion);
         }
     }
 
@@ -349,11 +970,9 @@ public class DialogosCindy : MonoBehaviour, IInteractable, IInterceptor
 
     private void LanzarDialogoDirecto()
     {
-        ReproducirSonidoRandom();
-
         if (dialogosDirectos.Length > 0)
         {
-            DialogueManager.Instance.EmpezarDialogo(dialogosDirectos[indiceDirecto], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(dialogosDirectos[indiceDirecto], _cachedInventory, actoresEnEscena, sonidosInteraccion);
 
             if (indiceDirecto < dialogosDirectos.Length - 1)
             {
@@ -390,13 +1009,11 @@ public class DialogosCindy : MonoBehaviour, IInteractable, IInterceptor
 
     private void LanzarDialogoIndirecto()
     {
-        ReproducirSonidoRandom();
-        
         if (dialogosIndirectos.Length > 0)
         {
-            DialogueManager.Instance.EmpezarDialogo(dialogosIndirectos[indiceIndirecto], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(dialogosIndirectos[indiceIndirecto], _cachedInventory, actoresEnEscena, sonidosInteraccion);
 
-            if(indiceIndirecto < dialogosIndirectos.Length - 1)
+            if (indiceIndirecto < dialogosIndirectos.Length - 1)
             {
                 indiceIndirecto++;
                 indiceDirecto++;
@@ -515,12 +1132,10 @@ public class DialogosPereyra : MonoBehaviour, IInteractable, IInterceptor
 
     private void LanzarDialogoDirecto()
     {
-        ReproducirSonidoRandom();
-
         if (dialogosDirectos != null && dialogosDirectos.Length > 0)
         {
             int indiceDialogo = Random.Range(0, dialogosDirectos.Length);
-            DialogueManager.Instance.EmpezarDialogo(dialogosDirectos[indiceDialogo], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(dialogosDirectos[indiceDialogo], _cachedInventory, actoresEnEscena, sonidosInteraccion);
         }
     }
 
@@ -551,11 +1166,9 @@ public class DialogosPereyra : MonoBehaviour, IInteractable, IInterceptor
 
     private void LanzarDialogoIndirecto()
     {
-        ReproducirSonidoRandom();
-
         if (dialogosIndirectos.Length > 0)
         {
-            DialogueManager.Instance.EmpezarDialogo(dialogosIndirectos[indiceIndirecto], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(dialogosIndirectos[indiceIndirecto], _cachedInventory, actoresEnEscena, sonidosInteraccion);
 
             if (comportamientoRegreso != null)
             {
@@ -597,6 +1210,7 @@ public class DialogosPereyra : MonoBehaviour, IInteractable, IInterceptor
 .
 <file path="D:\GitHub\REDACTED\Assets\Scripts\Dialogo\DialogueManager.cs">
 ```csharp
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
@@ -610,16 +1224,38 @@ public class DialogueManager : MonoBehaviour
     private ActorDialogo[] actoresActuales;
     private PlayerAlignment playerAlignmentCache;
 
-    [Header("Componentes UI")] public GameObject panelDialogo;
+    [Header("Componentes UI")]
+    public GameObject panelDialogo;
     public TextMeshProUGUI textoNombre;
     public TextMeshProUGUI textoDialogo;
     public GameObject iconoContinuar;
 
-    [Header("Nota")] public GameObject notaEnCamara;
+    [Header("Nota")]
+    public GameObject notaEnCamara;
+
+    [Header("Maquina de Escribir")]
+    public bool usarEfectoMaquina = true;
+    public float tiempoEntreLetras = 0.045f;
+
+    [Header("Sonidos tipo Animal Crossing")]
+    public AudioSource audioSourceVoces;
+    [Tooltip("Sonidos por defecto si el NPC no pasa su propia lista.")]
+    public AudioClip[] sonidosLetras;
+    [Tooltip("Cada cuantas letras suena un blip (2 o 3 suele quedar bien).")]
+    public int sonarCadaCuantasLetras = 2;
+    [Range(0.5f, 1.5f)] public float pitchMin = 0.9f;
+    [Range(0.5f, 1.5f)] public float pitchMax = 1.15f;
 
     private Queue<LineaDeDialogo> oraciones;
+    private Coroutine _rutinaEscritura;
+    private string _textoLineaActual;
+    private AudioClip[] _sonidosDialogoActual;
+    private AudioClip[] _sonidosLineaActual;
+
     private bool talking = false;
     private bool looking = false;
+
+    public bool EstaEscribiendo { get; private set; }
 
     [SerializeField] Image interactButtonImage;
     private Inventory _currentInventory;
@@ -629,26 +1265,44 @@ public class DialogueManager : MonoBehaviour
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
 
-        oraciones = new Queue<LineaDeDialogo>();
-        panelDialogo.SetActive(false);
+        if (audioSourceVoces == null)
+        {
+            audioSourceVoces = GetComponent<AudioSource>();
+            if (audioSourceVoces == null)
+            {
+                audioSourceVoces = gameObject.AddComponent<AudioSource>();
+                audioSourceVoces.playOnAwake = false;
+                audioSourceVoces.spatialBlend = 0f; // 2D
+            }
+        }
 
+        oraciones = new Queue<LineaDeDialogo>();
+        if (panelDialogo != null) panelDialogo.SetActive(false);
         if (notaEnCamara != null) notaEnCamara.SetActive(false);
     }
 
     private void Update()
     {
-        if (talking && Mouse.current.leftButton.wasPressedThisFrame) MostrarSiguienteOracion();
+        if (talking && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            MostrarSiguienteOracion();
+        }
     }
 
-    public void EmpezarDialogo(DialogoData dialogo, Inventory inventory, ActorDialogo[] actoresEscena = null)
+    public void EmpezarDialogo(
+        DialogoData dialogo,
+        Inventory inventory = null,
+        ActorDialogo[] actoresEscena = null,
+        AudioClip[] sonidosVoz = null)
     {
         _currentInventory = inventory;
         talking = true;
-        panelDialogo.SetActive(true);
-
+        if (panelDialogo != null) panelDialogo.SetActive(true);
         if (interactButtonImage != null) interactButtonImage.enabled = false;
 
         actoresActuales = actoresEscena;
+        _sonidosDialogoActual = (sonidosVoz != null && sonidosVoz.Length > 0) ? sonidosVoz : sonidosLetras;
+
         if (playerAlignmentCache == null)
         {
             GameObject p = GameObject.FindGameObjectWithTag("Player");
@@ -674,6 +1328,13 @@ public class DialogueManager : MonoBehaviour
 
     public void MostrarSiguienteOracion()
     {
+        // Si todavia se esta escribiendo, completamos la frase al instante
+        if (EstaEscribiendo)
+        {
+            CompletarOracionActual();
+            return;
+        }
+
         if (oraciones.Count == 0)
         {
             TerminarDialogo();
@@ -682,36 +1343,40 @@ public class DialogueManager : MonoBehaviour
 
         LineaDeDialogo oracionActual = oraciones.Dequeue();
 
-        textoNombre.text = oracionActual.nombrePersonaje;
-        textoDialogo.text = oracionActual.texto;
+        if (textoNombre != null) textoNombre.text = oracionActual.nombrePersonaje;
 
-        // Logica de alineacion de camara (del merge)
-        if (actoresActuales != null && playerAlignmentCache != null)
+        // Sonidos base para esta linea
+        _sonidosLineaActual = _sonidosDialogoActual;
+
+        // Logica de camara y override de voz por actor
+        if (actoresActuales != null)
         {
             foreach (ActorDialogo actor in actoresActuales)
             {
-                if (actor.nombreEnElScript == oracionActual.nombrePersonaje && actor.anclaMirada != null)
+                if (actor.nombreEnElScript == oracionActual.nombrePersonaje)
                 {
-                    playerAlignmentCache.CambiarMirada(actor.anclaMirada, actor.hacerZoom, actor.nivelDeZoom);
+                    if (playerAlignmentCache != null && actor.anclaMirada != null)
+                    {
+                        playerAlignmentCache.CambiarMirada(actor.anclaMirada, actor.hacerZoom, actor.nivelDeZoom);
+                    }
+
+                    if (actor.sonidosVoz != null && actor.sonidosVoz.Length > 0)
+                    {
+                        _sonidosLineaActual = actor.sonidosVoz;
+                    }
                     break;
                 }
             }
         }
 
-        // Logica de la nota (tuya)
+        // Logica de la nota
         if (oracionActual.imagen != null)
         {
             if (notaEnCamara != null)
             {
                 SpriteRenderer image = notaEnCamara.GetComponentInChildren<SpriteRenderer>();
                 if (image != null) image.sprite = oracionActual.imagen;
-                
                 notaEnCamara.SetActive(true);
-                
-                //if (notaEnCamara.TryGetComponent(out BasicItem item) && _currentInventory != null)
-                //{
-                //    _currentInventory.TryAddItem(item.data);
-                //}
             }
         }
         else
@@ -719,15 +1384,101 @@ public class DialogueManager : MonoBehaviour
             if (notaEnCamara != null) notaEnCamara.SetActive(false);
         }
 
-        iconoContinuar.SetActive(oraciones.Count > 0);
+        // Arrancamos escritura
+        _textoLineaActual = oracionActual.texto;
+        if (_rutinaEscritura != null) StopCoroutine(_rutinaEscritura);
+
+        if (usarEfectoMaquina)
+        {
+            if (iconoContinuar != null) iconoContinuar.SetActive(false);
+            _rutinaEscritura = StartCoroutine(EscribirLetraPorLetra(_textoLineaActual));
+        }
+        else
+        {
+            textoDialogo.text = _textoLineaActual;
+            textoDialogo.maxVisibleCharacters = int.MaxValue;
+            EstaEscribiendo = false;
+            if (iconoContinuar != null) iconoContinuar.SetActive(oraciones.Count > 0);
+        }
+    }
+
+    private void CompletarOracionActual()
+    {
+        if (_rutinaEscritura != null)
+        {
+            StopCoroutine(_rutinaEscritura);
+            _rutinaEscritura = null;
+        }
+
+        textoDialogo.text = _textoLineaActual;
+        textoDialogo.maxVisibleCharacters = int.MaxValue;
+        EstaEscribiendo = false;
+
+        if (iconoContinuar != null) iconoContinuar.SetActive(oraciones.Count > 0);
+    }
+
+    private IEnumerator EscribirLetraPorLetra(string textoCompleto)
+    {
+        EstaEscribiendo = true;
+        textoDialogo.text = textoCompleto;
+        textoDialogo.maxVisibleCharacters = 0;
+        textoDialogo.ForceMeshUpdate();
+
+        int totalCaracteres = textoDialogo.textInfo.characterCount;
+        int contadorSonido = 0;
+
+        for (int i = 0; i < totalCaracteres; i++)
+        {
+            textoDialogo.maxVisibleCharacters = i + 1;
+
+            char letra = textoDialogo.textInfo.characterInfo[i].character;
+            if (!char.IsWhiteSpace(letra))
+            {
+                if (contadorSonido % Mathf.Max(1, sonarCadaCuantasLetras) == 0)
+                {
+                    ReproducirSonidoLetra();
+                }
+                contadorSonido++;
+            }
+
+            yield return new WaitForSeconds(tiempoEntreLetras);
+        }
+
+        EstaEscribiendo = false;
+        _rutinaEscritura = null;
+        if (iconoContinuar != null) iconoContinuar.SetActive(oraciones.Count > 0);
+    }
+
+    private void ReproducirSonidoLetra()
+    {
+        AudioClip[] clips = (_sonidosLineaActual != null && _sonidosLineaActual.Length > 0)
+            ? _sonidosLineaActual
+            : sonidosLetras;
+
+        if (audioSourceVoces == null || clips == null || clips.Length == 0) return;
+
+        AudioClip clip = clips[Random.Range(0, clips.Length)];
+        if (clip == null) return;
+
+        audioSourceVoces.pitch = Random.Range(pitchMin, pitchMax);
+        audioSourceVoces.PlayOneShot(clip);
     }
 
     public void TerminarDialogo()
     {
+        if (_rutinaEscritura != null)
+        {
+            StopCoroutine(_rutinaEscritura);
+            _rutinaEscritura = null;
+        }
+
+        EstaEscribiendo = false;
         talking = false;
         _currentInventory = null;
-        panelDialogo.SetActive(false);
+        _sonidosDialogoActual = null;
+        _sonidosLineaActual = null;
 
+        if (panelDialogo != null) panelDialogo.SetActive(false);
         if (notaEnCamara != null) notaEnCamara.SetActive(false);
         if (interactButtonImage != null) interactButtonImage.enabled = looking;
         if (playerAlignmentCache != null) playerAlignmentCache.RestaurarFOV();
@@ -753,8 +1504,7 @@ public class DialogueManager : MonoBehaviour
     {
         InteractRay.OnInteractSeen -= InteractableSeen;
     }
-}
-.
+}.
 ```
 </file>
 .
@@ -4522,15 +5272,13 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
 
     private void ProcesarLogicaDeDialogo()
     {
-        ReproducirSonidoRandom();
-
         // Es misiÃ³n si pide un tipo general o si la lista de objetos tiene elementos
         bool esMision = (tipoRequerido != ItemType.Default || (objetosRequeridos != null && objetosRequeridos.Count > 0));
 
         // 1. Si es de misiÃ³n y NO ha dado la introducciÃ³n, la damos primero.
         if (esMision && !introduccionHecha && listaDialogos != null && listaDialogos.Length > 0)
         {
-            DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEscena: actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEnEscena, sonidosInteraccion);
             introduccionHecha = true;
             return;
         }
@@ -4544,7 +5292,7 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
         else if (listaDialogos != null && listaDialogos.Length > 0)
         {
             int indiceDialogo = Random.Range(0, listaDialogos.Length);
-            DialogueManager.Instance.EmpezarDialogo(listaDialogos[indiceDialogo], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(listaDialogos[indiceDialogo], _cachedInventory, actoresEnEscena, sonidosInteraccion);
         }
         else
         {
@@ -4655,7 +5403,7 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
     {
         if (data != null)
         {
-            DialogueManager.Instance.EmpezarDialogo(data, _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(data, _cachedInventory, actoresEnEscena, sonidosInteraccion);
         }
         else
         {
@@ -5086,67 +5834,6 @@ public class PichoActivator : MonoBehaviour
         if (trapToActivate != null)
         {
             trapToActivate.SetActive(state);
-        }
-    }
-}
-.
-```
-</file>
-.
-<file path="D:\GitHub\REDACTED\Assets\Scripts\Player\DisparoPuzzle2.cs">
-```csharp
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class DisparoPuzzle2 : MonoBehaviour
-{
-    private PlayerInputs inputActions;
-
-    [Header("Cofiguracion del Raycast")]
-    public Transform cameraTransform;
-    public float rangoDelRaycast = 10f;
-
-    private void Awake()
-    {
-        inputActions = new PlayerInputs();
-        if (cameraTransform == null) cameraTransform = Camera.main.transform;
-    }
-
-    private void OnEnable()
-    {
-        inputActions.Player.Enable();
-        inputActions.Player.Shoot.performed += EjecutarAcusacion;
-    }
-
-    private void OnDisable()
-    {
-        inputActions.Player.Shoot.performed -= EjecutarAcusacion;
-        inputActions.Player.Disable();
-    }
-
-    private void EjecutarAcusacion(InputAction.CallbackContext context)
-    {
-        if (DialogueManager.Instance != null && DialogueManager.Instance.EstaHablando()) return;
-
-        RaycastHit hit;
-        if (Physics.Raycast(cameraTransform.position, cameraTransform.forward, out hit, rangoDelRaycast))
-        {
-            SurrealPuzzleNPC npc = hit.collider.GetComponent<SurrealPuzzleNPC>();
-
-            if (npc != null)
-            {
-                Debug.Log("Acusacion lanzada al NPC " + npc.miID);
-                npc.RecibirAtaqueMortal();
-            }
-        }
-    }
-
-    private void OnDestroy()
-    {
-        if (inputActions != null)
-        {
-            inputActions.Disable();
-            inputActions.Dispose();
         }
     }
 }
@@ -6394,104 +7081,310 @@ public class InfiniteLoop : MonoBehaviour
 ```
 </file>
 .
-<file path="D:\GitHub\REDACTED\Assets\Scripts\Puzzle2\PuzzleManager.cs">
+<file path="D:\GitHub\REDACTED\Assets\Scripts\Puzzle2\PajaroPuzzle.cs">
 ```csharp
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using System.Collections;
 
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
+public class PajaroPuzzle : MonoBehaviour, IInteractable
+{
+    public void Interact(GameObject interactor)
+    {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.EstaHablando()) return;
+
+        if (PuzzleManager.Instance != null)
+        {
+            PuzzleManager.Instance.IniciarCinematicaPajaro();
+        }
+    }
+}.
+```
+</file>
+.
+<file path="D:\GitHub\REDACTED\Assets\Scripts\Puzzle2\PuzzleManager.cs">
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using UnityEngine.Video;
 
 public class PuzzleManager : MonoBehaviour
 {
     public static PuzzleManager Instance { get; private set; }
 
-    [Header("Configuracion del Puzzle")]
-    [Tooltip("Cantidad total de NPCs")]
-    public int cantidadDeNPCs;
-#if UNITY_EDITOR
-    [Tooltip("Escena a la que el jugador cae si falla")]
-    [SerializeField] private SceneAsset escenaAnteriorAsset;
-#endif
+    [Header("Reglas del Contador")]
+    public int puntajeObjetivo = 6;
+    public int puntajeMinimo = -3;
+    public int puntosSincero = 2;
+    public int puntosMentiroso = -1;
 
-    [HideInInspector]
-    public string escenaAnterior;
+    [Header("Referencias de Escena")]
+    [Tooltip("Objeto de Él, Pájaro™ ya ubicado en la escena. Arranca oculto automáticamente.")]
+    public GameObject pajaroObjeto;
+    [Tooltip("Prefab del queso (con el script QuesoPuzzleItem).")]
+    public GameObject quesoPrefab;
+    [Tooltip("Opcional: si está vacío, el queso aparece en la posición exacta del Pájaro.")]
+    public Transform puntoSpawnQueso;
+    [Tooltip("Objeto del hueco en el piso (ya ubicado en la escena con SceneChanger hacia SCN_Tunels_LVL). Arranca oculto.")]
+    public GameObject huecoSalidaObjeto;
 
-    [Header("Recompensas y Efectos")]
-    [Tooltip("Prefab del BasicItem que va a dropear el NPC correcto")]
-    public GameObject itemRecompensaPrefab;
-    [Tooltip("Sonido que se reproduce al matar al correcto")]
-    public AudioClip sonidoAcierto;
-    public GameObject huecoSalidaPrefab;
+    [Header("Cinemática en Video")]
+    public VideoPlayer videoPlayer;
+    [Tooltip("Panel UI fullscreen (fondo negro) que contiene el RawImage del video.")]
+    public GameObject panelVideo;
+    public RawImage videoRawImage;
 
-    public int ObjetivoID {  get; private set; }
-    private AudioSource audioSource;
-    private bool puzzleTerminado = false;
+    [Header("Saltear Cinemática (ESC mantenido)")]
+    public float tiempoMantenerEscape = 1.5f;
+    [Tooltip("Opcional: texto o contenedor 'Mantené ESC para saltear'.")]
+    public GameObject indicadorSkipObjeto;
+    [Tooltip("Opcional: Image con Type = Filled para mostrar el progreso del ESC.")]
+    public Image barraProgresoSkip;
+
+    public int PuntajeActual { get; private set; } = 0;
+
+    private SurrealPuzzleNPC _ultimoNPC;
+    private bool _cinematicaEnCurso = false;
+    private bool _cinematicaCompletada = false;
 
     private void Awake()
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
-
-        audioSource = GetComponent<AudioSource>();
-        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
     }
 
     private void Start()
     {
-        ObjetivoID = Random.Range(0, cantidadDeNPCs);
-        Debug.Log("<color=orange>El culpable de este puzzle es el NPC con ID: " + ObjetivoID + "</color>");
+        PuntajeActual = 0;
+        _ultimoNPC = null;
+
+        if (pajaroObjeto != null) pajaroObjeto.SetActive(false);
+        if (huecoSalidaObjeto != null) huecoSalidaObjeto.SetActive(false);
+        if (panelVideo != null) panelVideo.SetActive(false);
+        if (indicadorSkipObjeto != null) indicadorSkipObjeto.SetActive(false);
+        if (barraProgresoSkip != null) barraProgresoSkip.fillAmount = 0f;
     }
 
-    private void OnValidate()
+    /// <summary>
+    /// Actualiza el puntaje si no se repitió el mismo NPC y devuelve el puntaje resultante.
+    /// </summary>
+    public int RegistrarInteraccionNPC(SurrealPuzzleNPC npc, out bool esRepetido)
     {
-#if UNITY_EDITOR
-        if (escenaAnterior != null)
+        if (npc == _ultimoNPC)
         {
-            escenaAnterior = escenaAnteriorAsset.name;
+            esRepetido = true;
+            Debug.Log($"[Puzzle2] NPC repetido ({npc.name}). Puntaje sin cambios: {PuntajeActual}");
+            return PuntajeActual;
         }
-#endif
+
+        esRepetido = false;
+        _ultimoNPC = npc;
+
+        int delta = (npc.tipo == SurrealPuzzleNPC.TipoPrimitiva.Sincero) ? puntosSincero : puntosMentiroso;
+        PuntajeActual = Mathf.Max(puntajeMinimo, PuntajeActual + delta);
+
+        Debug.Log($"[Puzzle2] {npc.name} ({npc.tipo}) -> {(delta >= 0 ? "+" : "")}{delta} | Puntaje actual: {PuntajeActual}");
+
+        ActualizarVisibilidadPajaro();
+        return PuntajeActual;
     }
 
-    public void IntentarAsesinato (int npcID, GameObject npcObject, Vector3 posicionSuelo)
+    private void ActualizarVisibilidadPajaro()
     {
-        if (puzzleTerminado) return;
+        if (_cinematicaCompletada || pajaroObjeto == null) return;
 
-        puzzleTerminado = true;
-        if (npcID == ObjetivoID)
+        bool debeAparecer = PuntajeActual >= puntajeObjetivo;
+        if (pajaroObjeto.activeSelf != debeAparecer)
         {
-            Debug.Log("<color=green> El jugador mato al NPC correcto.</color>");
-            StartCoroutine(SecuenciaAcierto(npcObject, posicionSuelo));
+            pajaroObjeto.SetActive(debeAparecer);
+            Debug.Log(debeAparecer
+                ? "<color=cyan>[Puzzle2] ¡Él, Pájaro™ ha aparecido!</color>"
+                : "<color=yellow>[Puzzle2] El puntaje bajó de 6. Él, Pájaro™ desapareció.</color>");
+        }
+    }
+
+    public void IniciarCinematicaPajaro()
+    {
+        if (_cinematicaEnCurso || _cinematicaCompletada) return;
+        StartCoroutine(RutinaCinematica());
+    }
+
+    private IEnumerator RutinaCinematica()
+    {
+        _cinematicaEnCurso = true;
+
+        // 1. Bloquear jugador y desactivar PauseManager para que ESC no abra la pausa
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        PlayerMovement playerMovement = playerObj != null ? playerObj.GetComponent<PlayerMovement>() : null;
+        PlayerInteraction playerInteraction = playerObj != null ? playerObj.GetComponent<PlayerInteraction>() : null;
+        Rigidbody playerRb = playerObj != null ? playerObj.GetComponent<Rigidbody>() : null;
+        PauseManager pauseManager = FindFirstObjectByType<PauseManager>();
+
+        if (playerMovement != null) playerMovement.enabled = false;
+        if (playerInteraction != null) playerInteraction.enabled = false;
+        if (pauseManager != null) pauseManager.enabled = false;
+
+        if (playerRb != null)
+        {
+            playerRb.linearVelocity = Vector3.zero;
+            playerRb.angularVelocity = Vector3.zero;
+        }
+
+        // 2. Reproducir video en pantalla completa (si está configurado)
+        if (videoPlayer != null && videoPlayer.clip != null)
+        {
+            if (panelVideo != null) panelVideo.SetActive(true);
+            if (indicadorSkipObjeto != null) indicadorSkipObjeto.SetActive(false);
+            if (barraProgresoSkip != null) barraProgresoSkip.fillAmount = 0f;
+
+            bool videoTermino = false;
+            void AlTerminarVideo(VideoPlayer vp) => videoTermino = true;
+
+            videoPlayer.loopPointReached += AlTerminarVideo;
+            videoPlayer.renderMode = VideoRenderMode.APIOnly;
+            videoPlayer.Prepare();
+
+            while (!videoPlayer.isPrepared)
+            {
+                yield return null;
+            }
+
+            if (videoRawImage != null)
+            {
+                videoRawImage.texture = videoPlayer.texture;
+            }
+
+            videoPlayer.Play();
+
+            float tiempoEscape = 0f;
+            while (!videoTermino)
+            {
+                bool manteniendoEscape = Keyboard.current != null && Keyboard.current.escapeKey.isPressed;
+
+                if (manteniendoEscape)
+                {
+                    tiempoEscape += Time.unscaledDeltaTime;
+
+                    if (indicadorSkipObjeto != null && !indicadorSkipObjeto.activeSelf)
+                        indicadorSkipObjeto.SetActive(true);
+
+                    if (barraProgresoSkip != null)
+                        barraProgresoSkip.fillAmount = Mathf.Clamp01(tiempoEscape / tiempoMantenerEscape);
+
+                    if (tiempoEscape >= tiempoMantenerEscape)
+                    {
+                        Debug.Log("[Puzzle2] Cinemática salteada por el jugador.");
+                        break;
+                    }
+                }
+                else if (tiempoEscape > 0f)
+                {
+                    tiempoEscape = 0f;
+                    if (barraProgresoSkip != null) barraProgresoSkip.fillAmount = 0f;
+                    if (indicadorSkipObjeto != null && indicadorSkipObjeto.activeSelf)
+                        indicadorSkipObjeto.SetActive(false);
+                }
+
+                yield return null;
+            }
+
+            videoPlayer.loopPointReached -= AlTerminarVideo;
+            videoPlayer.Stop();
+
+            if (indicadorSkipObjeto != null) indicadorSkipObjeto.SetActive(false);
+            if (barraProgresoSkip != null) barraProgresoSkip.fillAmount = 0f;
+            if (panelVideo != null) panelVideo.SetActive(false);
         }
         else
         {
-            Debug.Log("<color=red>NPC equivocado!</color>");
-            SceneManager.LoadScene(escenaAnterior);
+            Debug.LogWarning("[Puzzle2] No hay VideoPlayer o VideoClip asignado. Continuando directo al queso.");
+            yield return new WaitForSeconds(0.5f);
         }
+
+        // 3. Reemplazar a Él, Pájaro™ por el queso
+        _cinematicaCompletada = true;
+        Vector3 posQueso = puntoSpawnQueso != null
+            ? puntoSpawnQueso.position
+            : (pajaroObjeto != null ? pajaroObjeto.transform.position : Vector3.zero);
+
+        if (pajaroObjeto != null) pajaroObjeto.SetActive(false);
+
+        if (quesoPrefab != null)
+        {
+            Instantiate(quesoPrefab, posQueso, Quaternion.identity);
+        }
+        else
+        {
+            Debug.LogWarning("[Puzzle2] Falta asignar quesoPrefab en el PuzzleManager.");
+        }
+
+        // 4. Devolver control y volver a bloquear/ocultar el cursor
+        yield return null;
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+
+        if (playerMovement != null) playerMovement.enabled = true;
+        if (playerInteraction != null) playerInteraction.enabled = true;
+
+        // Esperamos a que suelte ESC antes de reactivar la pausa
+        yield return new WaitWhile(() => Keyboard.current != null && Keyboard.current.escapeKey.isPressed);
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+
+        if (pauseManager != null) pauseManager.enabled = true;
+
+        _cinematicaEnCurso = false;
     }
 
-    private IEnumerator SecuenciaAcierto(GameObject npcObject, Vector3 posicionSuelo)
+    public void AlAgarrarQueso()
     {
-        yield return new WaitForSeconds(0.5f);
-
-        if (sonidoAcierto != null) audioSource.PlayOneShot(sonidoAcierto);
-
-        if (itemRecompensaPrefab != null)
+        if (huecoSalidaObjeto != null)
         {
-            Instantiate(itemRecompensaPrefab, npcObject.transform.position, Quaternion.identity);
+            huecoSalidaObjeto.SetActive(true);
+            Debug.Log("<color=green>[Puzzle2] Queso agarrado. ¡Se abrió el hueco hacia los túneles!</color>");
         }
-
-        if (huecoSalidaPrefab != null)
+        else
         {
-            Instantiate(huecoSalidaPrefab, posicionSuelo, Quaternion.Euler(90, 0, 0));
+            Debug.LogWarning("[Puzzle2] Falta asignar huecoSalidaObjeto en el PuzzleManager.");
         }
-
-        Destroy(npcObject);
     }
-}
- .
+}.
+```
+</file>
+.
+<file path="D:\GitHub\REDACTED\Assets\Scripts\Puzzle2\QuesoPuzzleItem.cs">
+```csharp
+using UnityEngine;
+
+public class QuesoPuzzleItem : MonoBehaviour, IInteractable
+{
+    [Tooltip("ItemData del queso para agregarlo al inventario del jugador.")]
+    public ItemData data;
+
+    public void Interact(GameObject interactor)
+    {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.EstaHablando()) return;
+
+        if (data != null)
+        {
+            Inventory inventory = interactor.GetComponent<Inventory>();
+            if (inventory != null && !inventory.TryAddItem(data))
+            {
+                Debug.LogWarning("[QuesoPuzzleItem] Inventario lleno.");
+                return;
+            }
+        }
+
+        if (PuzzleManager.Instance != null)
+        {
+            PuzzleManager.Instance.AlAgarrarQueso();
+        }
+
+        Destroy(gameObject);
+    }
+}.
 ```
 </file>
 .
@@ -6501,39 +7394,92 @@ using UnityEngine;
 
 public class SurrealPuzzleNPC : MonoBehaviour, IInteractable
 {
+    public enum TipoPrimitiva
+    {
+        Sincero,
+        Mentiroso
+    }
+
     [Header("Identidad")]
-    public int miID;
+    public TipoPrimitiva tipo = TipoPrimitiva.Sincero;
 
-    [Header("Dialogos Dinamicos")]
-    public DialogoData[] dialogosPorEscenario;
+    [Header("Si habla dos veces seguidas con este NPC")]
+    [Tooltip("Ej: '¿Qué más querés que te diga? No tengo nada nuevo.'")]
+    public DialogoData[] dialogosRepetido;
 
-    [Header("Punto del Hueco")]
-    public Transform puntoHueco;
+    [Header("Diálogos - Si es MENTIROSO (-1 punto)")]
+    public DialogoData[] dialogosMentiroso;
+
+    [Header("Diálogos - Si es SINCERO (+2 puntos)")]
+    [Tooltip("Puntaje menor a 0 (-3 a -1)")]
+    public DialogoData[] dialogosNegativos;
+    [Tooltip("Puntaje entre 0 y 3")]
+    public DialogoData[] dialogosDe0a3;
+    [Tooltip("Puntaje entre 4 y 5")]
+    public DialogoData[] dialogosDe4a5;
+    [Tooltip("Puntaje mayor o igual a 6 (Él, Pájaro™ ya apareció)")]
+    public DialogoData[] dialogos6oMas;
+
+    private DialogoData _ultimoDialogoUsado;
 
     public void Interact(GameObject player)
     {
-        int objetivoActual = PuzzleManager.Instance.ObjetivoID;
+        if (DialogueManager.Instance == null || PuzzleManager.Instance == null) return;
 
-        if (objetivoActual >= dialogosPorEscenario.Length || dialogosPorEscenario[objetivoActual] == null)
+        if (DialogueManager.Instance.EstaHablando())
         {
-            Debug.LogWarning("Falta asignar el dialogo para el escenario " + objetivoActual + " en el NPC " + miID);
+            DialogueManager.Instance.MostrarSiguienteOracion();
             return;
         }
 
-        DialogoData dialogoAEjecutar = dialogosPorEscenario[objetivoActual];
+        int puntaje = PuzzleManager.Instance.RegistrarInteraccionNPC(this, out bool esRepetido);
+        DialogoData dialogoAEjecutar = SeleccionarDialogo(puntaje, esRepetido);
+
+        if (dialogoAEjecutar == null)
+        {
+            Debug.LogWarning($"[SurrealPuzzleNPC] Falta asignar diálogo en '{gameObject.name}' (repetido={esRepetido}, puntaje={puntaje}).");
+            return;
+        }
+
         Inventory inventarioJugador = player.GetComponent<Inventory>();
         DialogueManager.Instance.EmpezarDialogo(dialogoAEjecutar, inventarioJugador);
-        Debug.Log("Iniciando dialogo del escenario: " + objetivoActual);
     }
 
-    public void RecibirAtaqueMortal()
+    private DialogoData SeleccionarDialogo(int puntaje, bool esRepetido)
     {
-        Debug.Log("El NPC " + miID + " ha sido acusado.");
-        Vector3 posicionSuelo = puntoHueco != null ? puntoHueco.position : transform.position;
-        PuzzleManager.Instance.IntentarAsesinato(miID, this.gameObject, posicionSuelo);
+        if (esRepetido)
+        {
+            return ElegirAlAzarSinRepetir(dialogosRepetido);
+        }
+
+        if (tipo == TipoPrimitiva.Mentiroso)
+        {
+            return ElegirAlAzarSinRepetir(dialogosMentiroso);
+        }
+
+        // Sincero: 4 rangos de puntaje
+        if (puntaje < 0) return ElegirAlAzarSinRepetir(dialogosNegativos);
+        if (puntaje <= 3) return ElegirAlAzarSinRepetir(dialogosDe0a3);
+        if (puntaje <= 5) return ElegirAlAzarSinRepetir(dialogosDe4a5);
+        return ElegirAlAzarSinRepetir(dialogos6oMas);
     }
-}
-.
+
+    private DialogoData ElegirAlAzarSinRepetir(DialogoData[] lista)
+    {
+        if (lista == null || lista.Length == 0) return null;
+        if (lista.Length == 1) return lista[0];
+
+        DialogoData elegido = null;
+        for (int intento = 0; intento < 5; intento++)
+        {
+            elegido = lista[Random.Range(0, lista.Length)];
+            if (elegido != null && elegido != _ultimoDialogoUsado) break;
+        }
+
+        _ultimoDialogoUsado = elegido;
+        return elegido;
+    }
+}.
 ```
 </file>
 .

@@ -1,96 +1,249 @@
-using UnityEngine;
-using UnityEngine.SceneManagement;
 using System.Collections;
-
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using UnityEngine.Video;
 
 public class PuzzleManager : MonoBehaviour
 {
     public static PuzzleManager Instance { get; private set; }
 
-    [Header("Configuracion del Puzzle")]
-    [Tooltip("Cantidad total de NPCs")]
-    public int cantidadDeNPCs;
-#if UNITY_EDITOR
-    [Tooltip("Escena a la que el jugador cae si falla")]
-    [SerializeField] private SceneAsset escenaAnteriorAsset;
-#endif
+    [Header("Reglas del Contador")]
+    public int puntajeObjetivo = 6;
+    public int puntajeMinimo = -3;
+    public int puntosSincero = 2;
+    public int puntosMentiroso = -1;
 
-    [HideInInspector]
-    public string escenaAnterior;
+    [Header("Referencias de Escena")]
+    [Tooltip("Objeto de Él, Pájaro™ ya ubicado en la escena. Arranca oculto automáticamente.")]
+    public GameObject pajaroObjeto;
+    [Tooltip("Prefab del queso (con el script QuesoPuzzleItem).")]
+    public GameObject quesoPrefab;
+    [Tooltip("Opcional: si está vacío, el queso aparece en la posición exacta del Pájaro.")]
+    public Transform puntoSpawnQueso;
+    [Tooltip("Objeto del hueco en el piso (ya ubicado en la escena con SceneChanger hacia SCN_Tunels_LVL). Arranca oculto.")]
+    public GameObject huecoSalidaObjeto;
 
-    [Header("Recompensas y Efectos")]
-    [Tooltip("Prefab del BasicItem que va a dropear el NPC correcto")]
-    public GameObject itemRecompensaPrefab;
-    [Tooltip("Sonido que se reproduce al matar al correcto")]
-    public AudioClip sonidoAcierto;
-    public GameObject huecoSalidaPrefab;
+    [Header("Cinemática en Video")]
+    public VideoPlayer videoPlayer;
+    [Tooltip("Panel UI fullscreen (fondo negro) que contiene el RawImage del video.")]
+    public GameObject panelVideo;
+    public RawImage videoRawImage;
 
-    public int ObjetivoID {  get; private set; }
-    private AudioSource audioSource;
-    private bool puzzleTerminado = false;
+    [Header("Saltear Cinemática (ESC mantenido)")]
+    public float tiempoMantenerEscape = 1.5f;
+    [Tooltip("Opcional: texto o contenedor 'Mantené ESC para saltear'.")]
+    public GameObject indicadorSkipObjeto;
+    [Tooltip("Opcional: Image con Type = Filled para mostrar el progreso del ESC.")]
+    public Image barraProgresoSkip;
+
+    public int PuntajeActual { get; private set; } = 0;
+
+    private SurrealPuzzleNPC _ultimoNPC;
+    private bool _cinematicaEnCurso = false;
+    private bool _cinematicaCompletada = false;
 
     private void Awake()
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
-
-        audioSource = GetComponent<AudioSource>();
-        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
     }
 
     private void Start()
     {
-        ObjetivoID = Random.Range(0, cantidadDeNPCs);
-        Debug.Log("<color=orange>El culpable de este puzzle es el NPC con ID: " + ObjetivoID + "</color>");
+        PuntajeActual = 0;
+        _ultimoNPC = null;
+
+        if (pajaroObjeto != null) pajaroObjeto.SetActive(false);
+        if (huecoSalidaObjeto != null) huecoSalidaObjeto.SetActive(false);
+        if (panelVideo != null) panelVideo.SetActive(false);
+        if (indicadorSkipObjeto != null) indicadorSkipObjeto.SetActive(false);
+        if (barraProgresoSkip != null) barraProgresoSkip.fillAmount = 0f;
     }
 
-    private void OnValidate()
+    /// <summary>
+    /// Actualiza el puntaje si no se repitió el mismo NPC y devuelve el puntaje resultante.
+    /// </summary>
+    public int RegistrarInteraccionNPC(SurrealPuzzleNPC npc, out bool esRepetido)
     {
-#if UNITY_EDITOR
-        if (escenaAnterior != null)
+        if (npc == _ultimoNPC)
         {
-            escenaAnterior = escenaAnteriorAsset.name;
+            esRepetido = true;
+            Debug.Log($"[Puzzle2] NPC repetido ({npc.name}). Puntaje sin cambios: {PuntajeActual}");
+            return PuntajeActual;
         }
-#endif
+
+        esRepetido = false;
+        _ultimoNPC = npc;
+
+        int delta = (npc.tipo == SurrealPuzzleNPC.TipoPrimitiva.Sincero) ? puntosSincero : puntosMentiroso;
+        PuntajeActual = Mathf.Max(puntajeMinimo, PuntajeActual + delta);
+
+        Debug.Log($"[Puzzle2] {npc.name} ({npc.tipo}) -> {(delta >= 0 ? "+" : "")}{delta} | Puntaje actual: {PuntajeActual}");
+
+        ActualizarVisibilidadPajaro();
+        return PuntajeActual;
     }
 
-    public void IntentarAsesinato (int npcID, GameObject npcObject, Vector3 posicionSuelo)
+    private void ActualizarVisibilidadPajaro()
     {
-        if (puzzleTerminado) return;
+        if (_cinematicaCompletada || pajaroObjeto == null) return;
 
-        puzzleTerminado = true;
-        if (npcID == ObjetivoID)
+        bool debeAparecer = PuntajeActual >= puntajeObjetivo;
+        if (pajaroObjeto.activeSelf != debeAparecer)
         {
-            Debug.Log("<color=green> El jugador mato al NPC correcto.</color>");
-            StartCoroutine(SecuenciaAcierto(npcObject, posicionSuelo));
+            pajaroObjeto.SetActive(debeAparecer);
+            Debug.Log(debeAparecer
+                ? "<color=cyan>[Puzzle2] ¡Él, Pájaro™ ha aparecido!</color>"
+                : "<color=yellow>[Puzzle2] El puntaje bajó de 6. Él, Pájaro™ desapareció.</color>");
+        }
+    }
+
+    public void IniciarCinematicaPajaro()
+    {
+        if (_cinematicaEnCurso || _cinematicaCompletada) return;
+        StartCoroutine(RutinaCinematica());
+    }
+
+    private IEnumerator RutinaCinematica()
+    {
+        _cinematicaEnCurso = true;
+
+        // 1. Bloquear jugador y desactivar PauseManager para que ESC no abra la pausa
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        PlayerMovement playerMovement = playerObj != null ? playerObj.GetComponent<PlayerMovement>() : null;
+        PlayerInteraction playerInteraction = playerObj != null ? playerObj.GetComponent<PlayerInteraction>() : null;
+        Rigidbody playerRb = playerObj != null ? playerObj.GetComponent<Rigidbody>() : null;
+        PauseManager pauseManager = FindFirstObjectByType<PauseManager>();
+
+        if (playerMovement != null) playerMovement.enabled = false;
+        if (playerInteraction != null) playerInteraction.enabled = false;
+        if (pauseManager != null) pauseManager.enabled = false;
+
+        if (playerRb != null)
+        {
+            playerRb.linearVelocity = Vector3.zero;
+            playerRb.angularVelocity = Vector3.zero;
+        }
+
+        // 2. Reproducir video en pantalla completa (si está configurado)
+        if (videoPlayer != null && videoPlayer.clip != null)
+        {
+            if (panelVideo != null) panelVideo.SetActive(true);
+            if (indicadorSkipObjeto != null) indicadorSkipObjeto.SetActive(false);
+            if (barraProgresoSkip != null) barraProgresoSkip.fillAmount = 0f;
+
+            bool videoTermino = false;
+            void AlTerminarVideo(VideoPlayer vp) => videoTermino = true;
+
+            videoPlayer.loopPointReached += AlTerminarVideo;
+            videoPlayer.renderMode = VideoRenderMode.APIOnly;
+            videoPlayer.Prepare();
+
+            while (!videoPlayer.isPrepared)
+            {
+                yield return null;
+            }
+
+            if (videoRawImage != null)
+            {
+                videoRawImage.texture = videoPlayer.texture;
+            }
+
+            videoPlayer.Play();
+
+            float tiempoEscape = 0f;
+            while (!videoTermino)
+            {
+                bool manteniendoEscape = Keyboard.current != null && Keyboard.current.escapeKey.isPressed;
+
+                if (manteniendoEscape)
+                {
+                    tiempoEscape += Time.unscaledDeltaTime;
+
+                    if (indicadorSkipObjeto != null && !indicadorSkipObjeto.activeSelf)
+                        indicadorSkipObjeto.SetActive(true);
+
+                    if (barraProgresoSkip != null)
+                        barraProgresoSkip.fillAmount = Mathf.Clamp01(tiempoEscape / tiempoMantenerEscape);
+
+                    if (tiempoEscape >= tiempoMantenerEscape)
+                    {
+                        Debug.Log("[Puzzle2] Cinemática salteada por el jugador.");
+                        break;
+                    }
+                }
+                else if (tiempoEscape > 0f)
+                {
+                    tiempoEscape = 0f;
+                    if (barraProgresoSkip != null) barraProgresoSkip.fillAmount = 0f;
+                    if (indicadorSkipObjeto != null && indicadorSkipObjeto.activeSelf)
+                        indicadorSkipObjeto.SetActive(false);
+                }
+
+                yield return null;
+            }
+
+            videoPlayer.loopPointReached -= AlTerminarVideo;
+            videoPlayer.Stop();
+
+            if (indicadorSkipObjeto != null) indicadorSkipObjeto.SetActive(false);
+            if (barraProgresoSkip != null) barraProgresoSkip.fillAmount = 0f;
+            if (panelVideo != null) panelVideo.SetActive(false);
         }
         else
         {
-            Debug.Log("<color=red>NPC equivocado!</color>");
-            SceneManager.LoadScene(escenaAnterior);
+            Debug.LogWarning("[Puzzle2] No hay VideoPlayer o VideoClip asignado. Continuando directo al queso.");
+            yield return new WaitForSeconds(0.5f);
         }
+
+        // 3. Reemplazar a Él, Pájaro™ por el queso
+        _cinematicaCompletada = true;
+        Vector3 posQueso = puntoSpawnQueso != null
+            ? puntoSpawnQueso.position
+            : (pajaroObjeto != null ? pajaroObjeto.transform.position : Vector3.zero);
+
+        if (pajaroObjeto != null) pajaroObjeto.SetActive(false);
+
+        if (quesoPrefab != null)
+        {
+            Instantiate(quesoPrefab, posQueso, Quaternion.identity);
+        }
+        else
+        {
+            Debug.LogWarning("[Puzzle2] Falta asignar quesoPrefab en el PuzzleManager.");
+        }
+
+        // 4. Devolver control y volver a bloquear/ocultar el cursor
+        yield return null;
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+
+        if (playerMovement != null) playerMovement.enabled = true;
+        if (playerInteraction != null) playerInteraction.enabled = true;
+
+        // Esperamos a que suelte ESC antes de reactivar la pausa
+        yield return new WaitWhile(() => Keyboard.current != null && Keyboard.current.escapeKey.isPressed);
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+
+        if (pauseManager != null) pauseManager.enabled = true;
+
+        _cinematicaEnCurso = false;
     }
 
-    private IEnumerator SecuenciaAcierto(GameObject npcObject, Vector3 posicionSuelo)
+    public void AlAgarrarQueso()
     {
-        yield return new WaitForSeconds(0.5f);
-
-        if (sonidoAcierto != null) audioSource.PlayOneShot(sonidoAcierto);
-
-        if (itemRecompensaPrefab != null)
+        if (huecoSalidaObjeto != null)
         {
-            Instantiate(itemRecompensaPrefab, npcObject.transform.position, Quaternion.identity);
+            huecoSalidaObjeto.SetActive(true);
+            Debug.Log("<color=green>[Puzzle2] Queso agarrado. ¡Se abrió el hueco hacia los túneles!</color>");
         }
-
-        if (huecoSalidaPrefab != null)
+        else
         {
-            Instantiate(huecoSalidaPrefab, posicionSuelo, Quaternion.Euler(90, 0, 0));
+            Debug.LogWarning("[Puzzle2] Falta asignar huecoSalidaObjeto en el PuzzleManager.");
         }
-
-        Destroy(npcObject);
     }
 }
- 
