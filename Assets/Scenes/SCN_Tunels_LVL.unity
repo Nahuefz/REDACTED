@@ -1082,6 +1082,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3684209509503042199, guid: 66f4678e79257d642b20cb4343dc0d02, type: 3}
   m_PrefabInstance: {fileID: 79534470}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &84890357 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+  m_PrefabInstance: {fileID: 1461489339}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a027fd9014a3fe4da8dd4b2123546d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &93453086
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6611,6 +6622,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ec3bb9f832421d46b019558c0314caa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  npcRequerido: {fileID: 0}
+  misionRequerida: -1
+  dialogosBloqueada: []
 --- !u!64 &381553002
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -25771,8 +25785,28 @@ PrefabInstance:
       value: 9.39
       objectReference: {fileID: 0}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
-      propertyPath: listaDialogos.Array.size
+      propertyPath: dialogoNegativo
+      value: 
+      objectReference: {fileID: 11400000, guid: 5c5a844d22ff413469a74cf7021aa42c, type: 2}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: valorMisionGlobal
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: nombreMisionGlobal
       value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: dialogoYaCompletado
+      value: 
+      objectReference: {fileID: 11400000, guid: 64dcd4d0dcb43be4fbed882688ab7a22, type: 2}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: dialogoAgradecimiento
+      value: 
+      objectReference: {fileID: 11400000, guid: a526b945fc0b3b84493d77b6d2c9d79f, type: 2}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: listaDialogos.Array.size
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: 'listaDialogos.Array.data[0]'
@@ -25783,17 +25817,25 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: 5c5a844d22ff413469a74cf7021aa42c, type: 2}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: 'listaDialogos.Array.data[2]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 56dbbbf5ea7c1714bbac40412f93b2fd, type: 2}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: objetosRequeridos.Array.size
-      value: 3
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
+      propertyPath: sonidosInteraccion.Array.size
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: objetosDeRecompensa.Array.size
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: 'objetosRequeridos.Array.data[0]'
       value: 
-      objectReference: {fileID: 11400000, guid: c5b7fd7905b69a744b9cf8f501f1797b, type: 2}
+      objectReference: {fileID: 11400000, guid: ca00bf0356ee90146b6c92b9f64bb7f8, type: 2}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: 'objetosRequeridos.Array.data[1]'
       value: 
@@ -25801,7 +25843,7 @@ PrefabInstance:
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: 'objetosRequeridos.Array.data[2]'
       value: 
-      objectReference: {fileID: 11400000, guid: ca00bf0356ee90146b6c92b9f64bb7f8, type: 2}
+      objectReference: {fileID: 11400000, guid: 6dad7d45ee2d33543a66be6bef4d62a0, type: 2}
     - target: {fileID: 5467089636996059049, guid: c6f282cb730c45147a2cecf4ac40a926, type: 3}
       propertyPath: 'objetosDeRecompensa.Array.data[0]'
       value: 
@@ -30770,6 +30812,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ec3bb9f832421d46b019558c0314caa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  npcRequerido: {fileID: 0}
+  misionRequerida: -1
+  dialogosBloqueada: []
 --- !u!64 &1764168750
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -32370,6 +32415,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ec3bb9f832421d46b019558c0314caa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  npcRequerido: {fileID: 84890357}
+  misionRequerida: 2
+  dialogosBloqueada:
+  - {fileID: 11400000, guid: 489299b78c37e8b438a97d17ef22103a, type: 2}
+  - {fileID: 11400000, guid: 6476b152d9f4f644bbd74a5dc2b3a34e, type: 2}
 --- !u!64 &1851901078
 MeshCollider:
   m_ObjectHideFlags: 0

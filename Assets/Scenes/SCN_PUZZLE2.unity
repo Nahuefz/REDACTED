@@ -1813,12 +1813,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   tipo: 0
-  dialogosRepetido: []
+  dialogosRepetido:
+  - {fileID: 11400000, guid: e147e4a77b1d24547ba9dd121b1cbc34, type: 2}
+  - {fileID: 11400000, guid: 8ed811de9e76c3f46945257acc7479f7, type: 2}
   dialogosMentiroso: []
-  dialogosNegativos: []
-  dialogosDe0a3: []
-  dialogosDe4a5: []
-  dialogos6oMas: []
+  dialogosNegativos:
+  - {fileID: 11400000, guid: b00df60080323fc429f9db5a220733f7, type: 2}
+  dialogosDe0a3:
+  - {fileID: 11400000, guid: 32ba9979c31d2b14caa9abeeabe26d8d, type: 2}
+  dialogosDe4a5:
+  - {fileID: 11400000, guid: 9e7e54eb03436a34db371d799010bf3a, type: 2}
+  dialogos6oMas:
+  - {fileID: 11400000, guid: 4599541a62ee56d4a98d5db4d897c0c5, type: 2}
 --- !u!1 &371589789
 GameObject:
   m_ObjectHideFlags: 0
@@ -3235,8 +3241,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   tipo: 1
-  dialogosRepetido: []
-  dialogosMentiroso: []
+  dialogosRepetido:
+  - {fileID: 11400000, guid: 94fa8dae0df0df34a9553c91f1033801, type: 2}
+  dialogosMentiroso:
+  - {fileID: 11400000, guid: 574e7afca8b339c4b95c9e1f279e4921, type: 2}
+  - {fileID: 11400000, guid: a89bb99c3dcadaa4b9fd3b2231dd6fa3, type: 2}
+  - {fileID: 11400000, guid: d85506bf92ff1ae4882a1d0e95aae5e0, type: 2}
+  - {fileID: 11400000, guid: 3bbf339d186322b4bbe338075df05363, type: 2}
   dialogosNegativos: []
   dialogosDe0a3: []
   dialogosDe4a5: []
@@ -6823,7 +6834,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1658514379}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: -0.10020187, y: -0, z: -0, w: 0.9949671}
   m_LocalPosition: {x: 69.9, y: -23.468218, z: 5.5}
   m_LocalScale: {x: 3, y: 3, z: 3}
   m_ConstrainProportionsScale: 0
@@ -6833,7 +6844,7 @@ Transform:
   - {fileID: 201531807}
   - {fileID: 371589790}
   m_Father: {fileID: 1664625530}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -11.502, y: 0, z: 0}
 --- !u!136 &1658514381
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -7020,12 +7031,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   tipo: 0
-  dialogosRepetido: []
+  dialogosRepetido:
+  - {fileID: 11400000, guid: 66d1e558c9dd0924cacbe0f9a3542cb1, type: 2}
   dialogosMentiroso: []
-  dialogosNegativos: []
-  dialogosDe0a3: []
-  dialogosDe4a5: []
-  dialogos6oMas: []
+  dialogosNegativos:
+  - {fileID: 11400000, guid: 48d1d4d7f13734f4e840ea67a7416d00, type: 2}
+  dialogosDe0a3:
+  - {fileID: 11400000, guid: 5d1745c0fa6f1be4fb9c36aee341560e, type: 2}
+  dialogosDe4a5:
+  - {fileID: 11400000, guid: c044c41084bb59e45a4938ceda783683, type: 2}
+  dialogos6oMas:
+  - {fileID: 11400000, guid: e9d23bd18250fb247a23a9422e6a57ff, type: 2}
 --- !u!1 &1664625529
 GameObject:
   m_ObjectHideFlags: 0
@@ -7839,8 +7855,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   tipo: 1
-  dialogosRepetido: []
-  dialogosMentiroso: []
+  dialogosRepetido:
+  - {fileID: 11400000, guid: 14c55f56a0fe06b4087d9bb5788a57dd, type: 2}
+  dialogosMentiroso:
+  - {fileID: 11400000, guid: 51e225efa5b4ff349bf7a5dab49ed984, type: 2}
+  - {fileID: 11400000, guid: 23c69e14fd00c0643b1091cc5b3b6d78, type: 2}
+  - {fileID: 11400000, guid: f45faf57718ec1c448e732c77655db45, type: 2}
   dialogosNegativos: []
   dialogosDe0a3: []
   dialogosDe4a5: []

@@ -54,18 +54,28 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
     {
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
 
-        // --- NUEVA LÓGICA DE MEMORIA AL CARGAR ESCENA ---
-        // Si el NPC tiene una misión global asignada, le pregunta a la clase estática si ya se hizo
-        if (string.IsNullOrEmpty(nombreMisionGlobal.ToString())) return;
-        
-        // Si GetMission devuelve true, significa que el jugador ya la completó antes
-        if (GlobalMissions.GetMission(nombreMisionGlobal.ToString()) != valorMisionGlobal) return;
-        
-        yaEntregado = true;
-        introduccionHecha = true; // Para que tampoco te repita el diálogo de intro
+        //// --- NUEVA LÓGICA DE MEMORIA AL CARGAR ESCENA ---
+        //// Si el NPC tiene una misión global asignada, le pregunta a la clase estática si ya se hizo
+        //if (string.IsNullOrEmpty(nombreMisionGlobal.ToString())) return;
 
-        // Opcional: Si el objeto del mapa debía desaparecer, nos aseguramos de que siga apagado
-        if (objetoADesbloquear != null) 
+        //// Si GetMission devuelve true, significa que el jugador ya la completó antes
+        //if (GlobalMissions.GetMission(nombreMisionGlobal.ToString()) != valorMisionGlobal) return;
+
+        //yaEntregado = true;
+        //introduccionHecha = true; // Para que tampoco te repita el diálogo de intro
+
+        //// Opcional: Si el objeto del mapa debía desaparecer, nos aseguramos de que siga apagado
+        //if (objetoADesbloquear != null) 
+        //    objetoADesbloquear.SetActive(false);
+
+        if (nombreMisionGlobal == MissionNames.Default) return;
+
+        if (GlobalMissions.GetMission(nombreMisionGlobal.ToString()) != valorMisionGlobal) return;
+
+        yaEntregado = true;
+        introduccionHecha = true;
+
+        if (objetoADesbloquear != null)
             objetoADesbloquear.SetActive(false);
     }
 
@@ -108,23 +118,23 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
 
     private void ProcesarLogicaDeDialogo()
     {
-        // Es misión si pide un tipo general o si la lista de objetos tiene elementos
         bool esMision = (tipoRequerido != ItemType.Default || (objetosRequeridos != null && objetosRequeridos.Count > 0));
 
-        // 1. Si es de misión y NO ha dado la introducción, la damos primero.
-        if (esMision && !introduccionHecha && listaDialogos != null && listaDialogos.Length > 0)
-        {
-            DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEnEscena, sonidosInteraccion);
-            introduccionHecha = true;
-            return;
-        }
-
-        // 2. ¿Es un NPC de misión?
         if (esMision)
         {
+            // Si ya trae los items al volver de otra escena, saltamos la intro y vamos directo a la entrega
+            bool tieneItems = !yaEntregado && BuscarItemsRequeridos() != null;
+
+            if (!yaEntregado && !introduccionHecha && !tieneItems && listaDialogos != null && listaDialogos.Length > 0)
+            {
+                DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEnEscena, sonidosInteraccion);
+                introduccionHecha = true;
+                return;
+            }
+
+            introduccionHecha = true;
             LogicaDeMision();
         }
-        // 3. Si no, es un NPC normal con diálogos aleatorios
         else if (listaDialogos != null && listaDialogos.Length > 0)
         {
             int indiceDialogo = Random.Range(0, listaDialogos.Length);
@@ -176,13 +186,10 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
             if (objetoADesbloquear != null) 
                 objetoADesbloquear.SetActive(false);
 
-            // --- NUEVA LÓGICA DE GLOBAL MISSIONS ---
-            // Si asignaste un nombre en el inspector, actualiza el estado global
-            if (!string.IsNullOrEmpty(nombreMisionGlobal.ToString()))
+            if (nombreMisionGlobal != MissionNames.Default)
             {
                 GlobalMissions.SetMission(nombreMisionGlobal.ToString(), valorMisionGlobal);
             }
-            // ----------------------------------------
 
             LanzarDialogo(dialogoAgradecimiento);
         }
