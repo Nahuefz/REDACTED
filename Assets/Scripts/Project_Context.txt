@@ -1,124 +1,4 @@
 <project_context> 
-<file path="D:\GitHub\REDACTED\Assets\Scripts\GlobalMissions.cs">
-```csharp
-using UnityEngine;
-using System.Collections.Generic;
-
-public static class GlobalMissions
-{
-    // Al ser una clase estática, el diccionario también debe ser estático
-    private static Dictionary<string, bool> _missions = new Dictionary<string, bool>();
-
-    public static void SetMission(string missionName, bool value)
-    {
-        // Corregí un pequeño detalle de tu lógica anterior: 
-        // Si la misión NO existe, ahora la AGREGA. Si ya existe, la MODIFICA.
-        if (!_missions.ContainsKey(missionName))
-            _missions.Add(missionName, value);
-        else
-            _missions[missionName] = value;
-
-        Debug.Log($"[GlobalMissions] Modificada: {missionName} = {value}");
-    }
-
-    public static bool GetMission(string missionName)
-    {
-        if (_missions.ContainsKey(missionName))
-            return _missions[missionName];
-        
-        return false; 
-    }
-}
-```
-</file>
-
-<file path="D:\GitHub\REDACTED\Assets\Scripts\MissionManager.cs">
-```csharp
-using UnityEngine;
-using System.Collections.Generic;
-
-public class MissionManager : MonoBehaviour
-{
-    // Creamos una estructura que agrupa todo lo que necesita UNA sola misión
-    [System.Serializable]
-    public struct ConfiguracionMision
-    {
-        [Tooltip("Nombre de la misión en GlobalMissions.")]
-        public MissionNames nombreMision;
-
-        [Header("Modificaciones del Mapa")]
-        public GameObject[] objetosADeshabilitar;
-        public GameObject[] objetosAHabilitar;
-
-        [Header("Reposicionamiento (Ratas, NPCs, etc.)")]
-        public Transform entidadAMover;
-        public Transform puntoDestino;
-    }
-
-    [Header("Listado de Misiones de esta Escena")]
-    [Tooltip("Añade aquí todas las misiones que alteran este mapa.")]
-    [SerializeField] private List<ConfiguracionMision> misionesDelMapa = new List<ConfiguracionMision>();
-
-    private void Start()
-    {
-        // Recorremos la lista de misiones configuradas una por una
-        foreach (var mision in misionesDelMapa)
-        {
-            // Validamos que no esté vacío el nombre de la misión
-            if (string.IsNullOrEmpty(mision.nombreMision.ToString())) continue;
-
-            // Le preguntamos a tu clase estática si esta misión en específico ya se cumplió
-            if (GlobalMissions.GetMission(mision.nombreMision.ToString()))
-            {
-                ActualizarEscenarioMision(mision);
-            }
-        }
-    }
-
-    private void ActualizarEscenarioMision(ConfiguracionMision mision)
-    {
-        // 1. Deshabilitar objetos de esta misión
-        DisableObjects(mision);
-        // 2. Habilitar objetos de esta misión
-        EnableObjects(mision);        
-        // 3. Mover entidad de esta misión
-        if (mision.entidadAMover == null || mision.puntoDestino == null) return;
-        mision.entidadAMover.position = mision.puntoDestino.position;
-        mision.entidadAMover.rotation = mision.puntoDestino.rotation;
-    }
-
-    void DisableObjects(ConfiguracionMision mision)
-    {
-        if (mision.objetosADeshabilitar == null) return;
-        foreach (var obj in mision.objetosADeshabilitar)
-        {
-            if (obj != null) obj.SetActive(false);
-        }
-    }
-
-    private void EnableObjects(ConfiguracionMision mision)
-    {
-        if (mision.objetosAHabilitar == null) return;
-        foreach (var obj in mision.objetosAHabilitar)
-        {
-            if (obj != null) obj.SetActive(true);
-        }
-    }
-}
-```
-</file>
-
-<file path="D:\GitHub\REDACTED\Assets\Scripts\MissionNames.cs">
-```csharp
-public enum MissionNames
-{
-    Default = -1,
-    MISION_CALZON,
-    MISION_RATA,
-}
-```
-</file>
-
 <file path="D:\GitHub\REDACTED\Assets\Scripts\ObjetoModular.cs">
 ```csharp
 using UnityEngine;
@@ -4116,8 +3996,17 @@ using UnityEngine;
 
 public class TunnelDoors : MonoBehaviour, IInteractable, IOutlined
 {
+    [Header("Bloqueo Opcional (Dejar vac�o en puertas normales)")]
+    [Tooltip("Si se asigna un NPC, la puerta solo abre cuando ya entreg� su misi�n.")]
+    [SerializeField] private OficinistaNPC npcRequerido;
+    [Tooltip("Misi�n global que mantiene la puerta abierta aunque recargue la escena.")]
+    [SerializeField] private MissionNames misionRequerida = MissionNames.Default;
+    [Tooltip("Di�logos de amenaza que salen en orden y luego vuelven a empezar.")]
+    [SerializeField] private DialogoData[] dialogosBloqueada;
+
     private SceneChanger _sceneChanger;
     private GameScenes _gameScene;
+    private int _indiceDialogoBloqueada = 0;
 
     private void Awake()
     {
@@ -4127,10 +4016,51 @@ public class TunnelDoors : MonoBehaviour, IInteractable, IOutlined
 
     public void Interact(GameObject interactor)
     {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.EstaHablando())
+        {
+            DialogueManager.Instance.MostrarSiguienteOracion();
+            return;
+        }
+
+        if (!EstaDesbloqueada())
+        {
+            MostrarDialogoAmenaza(interactor);
+            return;
+        }
+
         _sceneChanger.ChangeScene(_gameScene);
     }
-}
-.
+
+    private bool EstaDesbloqueada()
+    {
+        bool requiereNPC = npcRequerido != null;
+        bool requiereMision = misionRequerida != MissionNames.Default;
+
+        if (!requiereNPC && !requiereMision) return true;
+
+        if (requiereNPC && npcRequerido.yaEntregado) return true;
+        if (requiereMision && GlobalMissions.GetMission(misionRequerida.ToString())) return true;
+
+        return false;
+    }
+
+    private void MostrarDialogoAmenaza(GameObject interactor)
+    {
+        if (dialogosBloqueada == null || dialogosBloqueada.Length == 0 || DialogueManager.Instance == null)
+        {
+            Debug.LogWarning($"[TunnelDoors] La puerta '{gameObject.name}' est� bloqueada pero no tiene di�logos asignados.");
+            return;
+        }
+
+        DialogoData dialogoActual = dialogosBloqueada[_indiceDialogoBloqueada];
+        _indiceDialogoBloqueada = (_indiceDialogoBloqueada + 1) % dialogosBloqueada.Length;
+
+        if (dialogoActual == null) return;
+
+        Inventory inventario = interactor.GetComponent<Inventory>();
+        DialogueManager.Instance.EmpezarDialogo(dialogoActual, inventario);
+    }
+}.
 ```
 </file>
 .
@@ -4963,6 +4893,127 @@ public class VisibilityMeter : MonoBehaviour
 ```
 </file>
 .
+<file path="D:\GitHub\REDACTED\Assets\Scripts\Misiones\GlobalMissions.cs">
+```csharp
+using UnityEngine;
+using System.Collections.Generic;
+
+public static class GlobalMissions
+{
+    // Al ser una clase estática, el diccionario también debe ser estático
+    private static Dictionary<string, bool> _missions = new Dictionary<string, bool>();
+
+    public static void SetMission(string missionName, bool value)
+    {
+        // Corregí un pequeño detalle de tu lógica anterior: 
+        // Si la misión NO existe, ahora la AGREGA. Si ya existe, la MODIFICA.
+        if (!_missions.ContainsKey(missionName))
+            _missions.Add(missionName, value);
+        else
+            _missions[missionName] = value;
+
+        Debug.Log($"[GlobalMissions] Modificada: {missionName} = {value}");
+    }
+
+    public static bool GetMission(string missionName)
+    {
+        if (_missions.ContainsKey(missionName))
+            return _missions[missionName];
+        
+        return false; 
+    }
+}.
+```
+</file>
+.
+<file path="D:\GitHub\REDACTED\Assets\Scripts\Misiones\MissionManager.cs">
+```csharp
+using UnityEngine;
+using System.Collections.Generic;
+
+public class MissionManager : MonoBehaviour
+{
+    // Creamos una estructura que agrupa todo lo que necesita UNA sola misión
+    [System.Serializable]
+    public struct ConfiguracionMision
+    {
+        [Tooltip("Nombre de la misión en GlobalMissions.")]
+        public MissionNames nombreMision;
+
+        [Header("Modificaciones del Mapa")]
+        public GameObject[] objetosADeshabilitar;
+        public GameObject[] objetosAHabilitar;
+
+        [Header("Reposicionamiento (Ratas, NPCs, etc.)")]
+        public Transform entidadAMover;
+        public Transform puntoDestino;
+    }
+
+    [Header("Listado de Misiones de esta Escena")]
+    [Tooltip("Añade aquí todas las misiones que alteran este mapa.")]
+    [SerializeField] private List<ConfiguracionMision> misionesDelMapa = new List<ConfiguracionMision>();
+
+    private void Start()
+    {
+        // Recorremos la lista de misiones configuradas una por una
+        foreach (var mision in misionesDelMapa)
+        {
+            // Validamos que no esté vacío el nombre de la misión
+            if (string.IsNullOrEmpty(mision.nombreMision.ToString())) continue;
+
+            // Le preguntamos a tu clase estática si esta misión en específico ya se cumplió
+            if (GlobalMissions.GetMission(mision.nombreMision.ToString()))
+            {
+                ActualizarEscenarioMision(mision);
+            }
+        }
+    }
+
+    private void ActualizarEscenarioMision(ConfiguracionMision mision)
+    {
+        // 1. Deshabilitar objetos de esta misión
+        DisableObjects(mision);
+        // 2. Habilitar objetos de esta misión
+        EnableObjects(mision);        
+        // 3. Mover entidad de esta misión
+        if (mision.entidadAMover == null || mision.puntoDestino == null) return;
+        mision.entidadAMover.position = mision.puntoDestino.position;
+        mision.entidadAMover.rotation = mision.puntoDestino.rotation;
+    }
+
+    void DisableObjects(ConfiguracionMision mision)
+    {
+        if (mision.objetosADeshabilitar == null) return;
+        foreach (var obj in mision.objetosADeshabilitar)
+        {
+            if (obj != null) obj.SetActive(false);
+        }
+    }
+
+    private void EnableObjects(ConfiguracionMision mision)
+    {
+        if (mision.objetosAHabilitar == null) return;
+        foreach (var obj in mision.objetosAHabilitar)
+        {
+            if (obj != null) obj.SetActive(true);
+        }
+    }
+}.
+```
+</file>
+.
+<file path="D:\GitHub\REDACTED\Assets\Scripts\Misiones\MissionNames.cs">
+```csharp
+public enum MissionNames
+{
+    Default = -1,
+    MISION_CALZON,
+    MISION_RATA,
+    MISION_RATA_PRIMA,
+}.
+```
+</file>
+.
 <file path="D:\GitHub\REDACTED\Assets\Scripts\NPCs\AskItem.cs">
 ```csharp
 using JetBrains.Annotations;
@@ -5218,18 +5269,28 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
     {
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
 
-        // --- NUEVA LÓGICA DE MEMORIA AL CARGAR ESCENA ---
-        // Si el NPC tiene una misión global asignada, le pregunta a la clase estática si ya se hizo
-        if (string.IsNullOrEmpty(nombreMisionGlobal.ToString())) return;
-        
-        // Si GetMission devuelve true, significa que el jugador ya la completó antes
-        if (GlobalMissions.GetMission(nombreMisionGlobal.ToString()) != valorMisionGlobal) return;
-        
-        yaEntregado = true;
-        introduccionHecha = true; // Para que tampoco te repita el diálogo de intro
+        //// --- NUEVA LÓGICA DE MEMORIA AL CARGAR ESCENA ---
+        //// Si el NPC tiene una misión global asignada, le pregunta a la clase estática si ya se hizo
+        //if (string.IsNullOrEmpty(nombreMisionGlobal.ToString())) return;
 
-        // Opcional: Si el objeto del mapa debía desaparecer, nos aseguramos de que siga apagado
-        if (objetoADesbloquear != null) 
+        //// Si GetMission devuelve true, significa que el jugador ya la completó antes
+        //if (GlobalMissions.GetMission(nombreMisionGlobal.ToString()) != valorMisionGlobal) return;
+
+        //yaEntregado = true;
+        //introduccionHecha = true; // Para que tampoco te repita el diálogo de intro
+
+        //// Opcional: Si el objeto del mapa debía desaparecer, nos aseguramos de que siga apagado
+        //if (objetoADesbloquear != null) 
+        //    objetoADesbloquear.SetActive(false);
+
+        if (nombreMisionGlobal == MissionNames.Default) return;
+
+        if (GlobalMissions.GetMission(nombreMisionGlobal.ToString()) != valorMisionGlobal) return;
+
+        yaEntregado = true;
+        introduccionHecha = true;
+
+        if (objetoADesbloquear != null)
             objetoADesbloquear.SetActive(false);
     }
 
@@ -5272,23 +5333,23 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
 
     private void ProcesarLogicaDeDialogo()
     {
-        // Es misión si pide un tipo general o si la lista de objetos tiene elementos
         bool esMision = (tipoRequerido != ItemType.Default || (objetosRequeridos != null && objetosRequeridos.Count > 0));
 
-        // 1. Si es de misión y NO ha dado la introducción, la damos primero.
-        if (esMision && !introduccionHecha && listaDialogos != null && listaDialogos.Length > 0)
-        {
-            DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEnEscena, sonidosInteraccion);
-            introduccionHecha = true;
-            return;
-        }
-
-        // 2. ¿Es un NPC de misión?
         if (esMision)
         {
+            // Si ya trae los items al volver de otra escena, saltamos la intro y vamos directo a la entrega
+            bool tieneItems = !yaEntregado && BuscarItemsRequeridos() != null;
+
+            if (!yaEntregado && !introduccionHecha && !tieneItems && listaDialogos != null && listaDialogos.Length > 0)
+            {
+                DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEnEscena, sonidosInteraccion);
+                introduccionHecha = true;
+                return;
+            }
+
+            introduccionHecha = true;
             LogicaDeMision();
         }
-        // 3. Si no, es un NPC normal con diálogos aleatorios
         else if (listaDialogos != null && listaDialogos.Length > 0)
         {
             int indiceDialogo = Random.Range(0, listaDialogos.Length);
@@ -5340,13 +5401,10 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
             if (objetoADesbloquear != null) 
                 objetoADesbloquear.SetActive(false);
 
-            // --- NUEVA LÓGICA DE GLOBAL MISSIONS ---
-            // Si asignaste un nombre en el inspector, actualiza el estado global
-            if (!string.IsNullOrEmpty(nombreMisionGlobal.ToString()))
+            if (nombreMisionGlobal != MissionNames.Default)
             {
                 GlobalMissions.SetMission(nombreMisionGlobal.ToString(), valorMisionGlobal);
             }
-            // ----------------------------------------
 
             LanzarDialogo(dialogoAgradecimiento);
         }

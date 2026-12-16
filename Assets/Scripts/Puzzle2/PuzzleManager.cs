@@ -24,6 +24,11 @@ public class PuzzleManager : MonoBehaviour
     [Tooltip("Objeto del hueco en el piso (ya ubicado en la escena con SceneChanger hacia SCN_Tunels_LVL). Arranca oculto.")]
     public GameObject huecoSalidaObjeto;
 
+    [Header("Audio")]
+    public AudioSource audioSource;
+    public AudioClip sonidoAparicionPajaro;
+    [Range(0f, 1f)] public float volumenAparicion = 1f;
+
     [Header("Cinemática en Video")]
     public VideoPlayer videoPlayer;
     [Tooltip("Panel UI fullscreen (fondo negro) que contiene el RawImage del video.")]
@@ -47,6 +52,17 @@ public class PuzzleManager : MonoBehaviour
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+                audioSource.spatialBlend = 0f;
+            }
+        }
     }
 
     private void Start()
@@ -93,6 +109,12 @@ public class PuzzleManager : MonoBehaviour
         if (pajaroObjeto.activeSelf != debeAparecer)
         {
             pajaroObjeto.SetActive(debeAparecer);
+
+            if (debeAparecer && audioSource != null && sonidoAparicionPajaro != null)
+            {
+                audioSource.PlayOneShot(sonidoAparicionPajaro, volumenAparicion);
+            }
+
             Debug.Log(debeAparecer
                 ? "<color=cyan>[Puzzle2] ¡Él, Pájaro™ ha aparecido!</color>"
                 : "<color=yellow>[Puzzle2] El puntaje bajó de 6. Él, Pájaro™ desapareció.</color>");

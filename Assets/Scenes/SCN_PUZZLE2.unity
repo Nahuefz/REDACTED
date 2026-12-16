@@ -5080,8 +5080,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: daf0d3d1540440b4698faff3012a9953, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cameraTransform: {fileID: 0}
-  rangoDelRaycast: 10
 --- !u!114 &1178622635 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5913698016057637530, guid: 215d0ac3ed73efd4d88558254d371179, type: 3}
@@ -6136,6 +6134,9 @@ MonoBehaviour:
   quesoPrefab: {fileID: 5863211674482534188, guid: b8664b54fbc1c474a952510b1756aeb0, type: 3}
   puntoSpawnQueso: {fileID: 52578517}
   huecoSalidaObjeto: {fileID: 728460708}
+  audioSource: {fileID: 0}
+  sonidoAparicionPajaro: {fileID: 8300000, guid: d7285fa4ef1675049a166073e77305a5, type: 3}
+  volumenAparicion: 1
   videoPlayer: {fileID: 1439164689}
   panelVideo: {fileID: 1878327546}
   videoRawImage: {fileID: 795305994}
