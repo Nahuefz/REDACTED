@@ -32,11 +32,14 @@ public class PlayerMovement : MonoBehaviour
     private bool shouldJump;
     private bool _isRespawning = false;
 
+    private AudioSource _audioSource;
+    [SerializeField] private AudioClip stepSound;
+
     private void Awake()
     {
         _rb = GetComponent<Rigidbody>();
         _controls = new PlayerInputs();
-        
+        _audioSource = GetComponent<AudioSource>();
         Cursor.lockState = CursorLockMode.Locked;
         
         if(cameraTransform == null) cameraTransform = Camera.main.transform;
@@ -57,6 +60,17 @@ public class PlayerMovement : MonoBehaviour
         if (IsGrounded())
         {
             _coyoteTimeCounter = coyoteTime;
+            if (_moveInputs != Vector2.zero && IsGrounded())
+            {
+                if (!_audioSource.isPlaying)
+                {
+                    _audioSource.Play();
+                }
+            }
+            else
+            {
+                _audioSource.Stop();
+            }
         }
         else
         {
