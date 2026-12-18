@@ -45,6 +45,7 @@ public class PantallaInteract : MonoBehaviour, IOutlined, IInteractable
         if (_isSolved)
         {
             Debug.Log("Puzzle Resueltoo");
+            
             return;
         }
         
