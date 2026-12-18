@@ -15,7 +15,7 @@ MonoBehaviour:
   nombrePorDefecto: 
   dialogos:
   - nombrePersonaje: 
-    texto: Acordate, si el viento no los para, se piensan que pueden volar.
+    texto: "Acordate, algunos creen que son \xC9l..."
     imagen: {fileID: 0}
   - nombrePersonaje: 
     texto: A esos no les creas una mierda.
