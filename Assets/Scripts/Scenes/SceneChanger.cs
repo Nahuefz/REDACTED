@@ -24,7 +24,7 @@ public class SceneChanger : MonoBehaviour
     }
 
     public void ChangeScene(GameScenes scene)
-    {
+    { 
         StartCoroutine(ChangeSceneRoutine(scene.ToString()));
     }
 

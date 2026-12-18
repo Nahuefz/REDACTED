@@ -17368,6 +17368,33 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!1 &1833819973 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8106864190223510645, guid: f84e3f9131d705d478358a2da1ee585e, type: 3}
+  m_PrefabInstance: {fileID: 2065239577}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &1833819977
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1833819973}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4921858918580305122, guid: aedde1d7c52d1984aad128d711e20b76, type: 3}
 --- !u!43 &1918544477
 Mesh:
   m_ObjectHideFlags: 0
@@ -17983,10 +18010,44 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   outlineMode: 0
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
-  outlineWidth: 0
+  outlineWidth: 2
   precomputeOutline: 0
   bakeKeys: []
   bakeValues: []
+--- !u!114 &2004236697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2004236691}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7298db56f68bcd942849934b6b0b136b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!64 &2004236700
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2004236691}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -273010253855445056, guid: aedde1d7c52d1984aad128d711e20b76, type: 3}
 --- !u!1 &2008860265
 GameObject:
   m_ObjectHideFlags: 0
@@ -18528,6 +18589,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: MaquinaCafe
       objectReference: {fileID: 0}
+    - target: {fileID: 5351225152516855318, guid: f84e3f9131d705d478358a2da1ee585e, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 6094668070875267326, guid: f84e3f9131d705d478358a2da1ee585e, type: 3}
       propertyPath: m_Layer
       value: 10
@@ -18585,6 +18650,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6094668070875267326, guid: f84e3f9131d705d478358a2da1ee585e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2004236693}
+    - targetCorrespondingSourceObject: {fileID: 6094668070875267326, guid: f84e3f9131d705d478358a2da1ee585e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2004236697}
+    - targetCorrespondingSourceObject: {fileID: 6094668070875267326, guid: f84e3f9131d705d478358a2da1ee585e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2004236700}
+    - targetCorrespondingSourceObject: {fileID: 8106864190223510645, guid: f84e3f9131d705d478358a2da1ee585e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1833819977}
   m_SourcePrefab: {fileID: 100100000, guid: f84e3f9131d705d478358a2da1ee585e, type: 3}
 --- !u!43 &2065309293
 Mesh:

@@ -15,9 +15,10 @@ public class Bomb1Puzzle : MonoBehaviour
 
     public Material[] ClueColors => clueColors;
 
+    [SerializeField] private GameObject endingDoor;
+
     private void Awake()
     {
-        // Cacheamos los mesh renderers de las pantallas de pista
         _clueRenderers = new MeshRenderer[clueScreens.Length];
         for (int i = 0; i < clueScreens.Length; i++)
         {
@@ -30,13 +31,11 @@ public class Bomb1Puzzle : MonoBehaviour
 
     private void Start()
     {
+        endingDoor.SetActive(false);
         GenerateSolution();
         SetClueScreenColors();
     }
-
-    /// <summary>
-    /// Genera la solucion para el puzzle y la muestra en consola.
-    /// </summary>
+    
     private void GenerateSolution()
     {
         string stringSolucion = "";
@@ -68,10 +67,7 @@ public class Bomb1Puzzle : MonoBehaviour
             }
         }
     }
-
-    /// <summary>
-    /// Compara la combinación del jugador con la solución generada.
-    /// </summary>
+    
     public bool CheckSolution(int[] playerCombination)
     {
         if (playerCombination == null || playerCombination.Length != _puzzleSolution.Length)
@@ -81,7 +77,6 @@ public class Bomb1Puzzle : MonoBehaviour
 
         for (int i = 0; i < _puzzleSolution.Length; i++)
         {
-            // El valor de la solución es 1-4, la combinación del jugador es 0-3
             if (_puzzleSolution[i] != playerCombination[i] + 1)
             {
                 return false;
@@ -89,8 +84,7 @@ public class Bomb1Puzzle : MonoBehaviour
         }
 
         Debug.Log("<color=green>¡PUZZLE RESUELTO!</color>");
-        // Aquí se puede disparar lógica adicional (abrir puerta, apagar alarma, etc.)
-        
+        UnlockDoor();
         return true;
     }
 
@@ -109,5 +103,9 @@ public class Bomb1Puzzle : MonoBehaviour
     void PuzzleSolved(Inventory playerInventory)
     {
         playerInventory.TryAddItem(itemToGive);
+    }
+    void UnlockDoor()
+    {
+        endingDoor.SetActive(true);
     }
 }
