@@ -6,6 +6,7 @@ namespace Enemy.Core
     {
         public static event Action OnIntruderDetected;
         public static event Action<float> OnScaredVisibilityChanged;
+        public static event Action<float> OnTriggerVisibilityChanged;
 
         public static void RaiseIntruderDetected()
         {
@@ -20,6 +21,14 @@ namespace Enemy.Core
             if (OnScaredVisibilityChanged != null)
             {
                 OnScaredVisibilityChanged.Invoke(progress);
+            }
+        }
+
+        public static void RaiseTriggerVisibilityChanged(float progress)
+        {
+            if (OnTriggerVisibilityChanged != null)
+            {
+                OnTriggerVisibilityChanged.Invoke(progress);
             }
         }
     }

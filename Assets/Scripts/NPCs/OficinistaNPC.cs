@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic; // REQUERIDO PARA USAR LISTAS
 
 public class OficinistaNPC : MonoBehaviour, IInteractable
 {
@@ -6,17 +7,32 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
     [Tooltip("Si no hay un objeto requerido, elegirá uno al azar de aquí.")]
     public DialogoData[] listaDialogos;
 
-    [Header("Misión de Objeto (Opcional)")]
-    public ItemData objetoRequerido;
+    [Header("Misión de Objetos (Múltiples)")]
+    [Tooltip("Lista de objetos que el NPC va a pedir al jugador.")]
+    public List<ItemData> objetosRequeridos = new List<ItemData>();
+    
+    [Tooltip("¿Requiere un tipo específico? (Si se usa esto, ignorará la lista de objetos individuales de arriba)")]
     public ItemType tipoRequerido = ItemType.Default;
-    public DialogoData dialogoPeticion;      // Si no tiene el objeto
+
+    [Header("Recompensas de Misión")]
+    [Tooltip("Objetos que el NPC le dará al jugador al completar la misión.")]
+    public List<ItemData> objetosDeRecompensa = new List<ItemData>();
+    
+    [Space(5)]
+    public DialogoData dialogoNegativo;      // Si no tiene el objeto
     public DialogoData dialogoAgradecimiento; // Justo al entregarlo
     public DialogoData dialogoYaCompletado;   // Cuando hablas después de entregar
     public GameObject objetoADesbloquear;     // Por ejemplo, una puerta o bloqueo
-    public bool introduccionHecha = false;    // ¿Ya dio su diálogo inicial?
-    public bool yaEntregado = false;
+    
+    [Header("Efectos Globales (Cambio de Mapa)")]
+    [Tooltip("El nombre del booleano que quieres cambiar en GlobalMissions (Ej: 'puente_reparado').")]
+    public MissionNames nombreMisionGlobal = MissionNames.Default;
+    [Tooltip("¿A qué valor debe cambiar este booleano al completar la misión?")]
+    public bool valorMisionGlobal;
 
     [Header("Estado Lógico")]
+    public bool introduccionHecha = false;    // ¿Ya dio su diálogo inicial?
+    public bool yaEntregado = false;
     public bool interaccionHabilitada = true;
 
     [Header("Audio")]
@@ -34,9 +50,33 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
     private bool seEstaAlineando = false;
     private Inventory _cachedInventory;
 
-    void Start()
+    private void Start()
     {
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
+
+        //// --- NUEVA LÓGICA DE MEMORIA AL CARGAR ESCENA ---
+        //// Si el NPC tiene una misión global asignada, le pregunta a la clase estática si ya se hizo
+        //if (string.IsNullOrEmpty(nombreMisionGlobal.ToString())) return;
+
+        //// Si GetMission devuelve true, significa que el jugador ya la completó antes
+        //if (GlobalMissions.GetMission(nombreMisionGlobal.ToString()) != valorMisionGlobal) return;
+
+        //yaEntregado = true;
+        //introduccionHecha = true; // Para que tampoco te repita el diálogo de intro
+
+        //// Opcional: Si el objeto del mapa debía desaparecer, nos aseguramos de que siga apagado
+        //if (objetoADesbloquear != null) 
+        //    objetoADesbloquear.SetActive(false);
+
+        if (nombreMisionGlobal == MissionNames.Default) return;
+
+        if (GlobalMissions.GetMission(nombreMisionGlobal.ToString()) != valorMisionGlobal) return;
+
+        yaEntregado = true;
+        introduccionHecha = true;
+
+        if (objetoADesbloquear != null)
+            objetoADesbloquear.SetActive(false);
     }
 
     public void Interact(GameObject interactor)
@@ -58,11 +98,13 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
         if (player != null && anclaDeInteraccion != null)
         {
             PlayerAlignment alignment = player.GetComponent<PlayerAlignment>();
+            var playerRb = player.GetComponent<Rigidbody>();
             if (alignment != null)
             {
                 seEstaAlineando = true;
                 alignment.Alinear(anclaDeInteraccion, transform, anclaDeMirada, () =>
                 {
+                    playerRb.linearVelocity = Vector3.zero;
                     seEstaAlineando = false;
                     ProcesarLogicaDeDialogo();
                 });
@@ -76,29 +118,27 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
 
     private void ProcesarLogicaDeDialogo()
     {
-        ReproducirSonidoRandom();
+        bool esMision = (tipoRequerido != ItemType.Default || (objetosRequeridos != null && objetosRequeridos.Count > 0));
 
-        bool esMision = (objetoRequerido != null || tipoRequerido != ItemType.Default);
-
-        // 1. Si es de misión y NO ha dado la introducción, la damos primero.
-        if (esMision && !introduccionHecha && listaDialogos != null && listaDialogos.Length > 0)
-        {
-            // Usamos el primer diálogo como introducción
-            DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEnEscena);
-            introduccionHecha = true;
-            return;
-        }
-
-        // 2. ¿Es un NPC de misión? (Ya pasó la intro o no tiene lista de diálogos iniciales)
         if (esMision)
         {
+            // Si ya trae los items al volver de otra escena, saltamos la intro y vamos directo a la entrega
+            bool tieneItems = !yaEntregado && BuscarItemsRequeridos() != null;
+
+            if (!yaEntregado && !introduccionHecha && !tieneItems && listaDialogos != null && listaDialogos.Length > 0)
+            {
+                DialogueManager.Instance.EmpezarDialogo(listaDialogos[0], _cachedInventory, actoresEnEscena, sonidosInteraccion);
+                introduccionHecha = true;
+                return;
+            }
+
+            introduccionHecha = true;
             LogicaDeMision();
         }
-        // 3. Si no, es un NPC normal con diálogos aleatorios
         else if (listaDialogos != null && listaDialogos.Length > 0)
         {
             int indiceDialogo = Random.Range(0, listaDialogos.Length);
-            DialogueManager.Instance.EmpezarDialogo(listaDialogos[indiceDialogo], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(listaDialogos[indiceDialogo], _cachedInventory, actoresEnEscena, sonidosInteraccion);
         }
         else
         {
@@ -114,52 +154,99 @@ public class OficinistaNPC : MonoBehaviour, IInteractable
             return;
         }
 
-        ItemData itemEncontrado = BuscarItemRequerido();
+        // Buscamos si el jugador cumple los requisitos
+        List<ItemData> itemsAEntregar = BuscarItemsRequeridos();
 
-        if (itemEncontrado != null)
+        // Si la lista no es nula significa que el jugador TIENE TODO lo necesario
+        if (itemsAEntregar != null && itemsAEntregar.Count > 0)
         {
-            // Entregar el objeto
             yaEntregado = true;
-            _cachedInventory.RemoveItem(itemEncontrado);
+
+            // 1. Quitar los objetos requeridos del inventario
+            foreach (var item in itemsAEntregar)
+            {
+                _cachedInventory.RemoveItem(item);
+                Debug.Log($"NPC {gameObject.name} recibió: {item.itemName}");
+            }
             
+            // 2. DAR RECOMPENSAS AL JUGADOR
+            if (objetosDeRecompensa != null && objetosDeRecompensa.Count > 0)
+            {
+                foreach (var recompensa in objetosDeRecompensa)
+                {
+                    if (recompensa != null)
+                    {
+                        _cachedInventory.TryAddItem(recompensa); 
+                        Debug.Log($"Jugador recibió recompensa: {recompensa.itemName}");
+                    }
+                }
+            }
+
+            // Desbloqueo local directo (opcional)
             if (objetoADesbloquear != null) 
                 objetoADesbloquear.SetActive(false);
 
+            if (nombreMisionGlobal != MissionNames.Default)
+            {
+                GlobalMissions.SetMission(nombreMisionGlobal.ToString(), valorMisionGlobal);
+            }
+
             LanzarDialogo(dialogoAgradecimiento);
-            Debug.Log($"NPC {gameObject.name} recibió: {itemEncontrado.itemName}");
         }
         else
         {
-            // No tiene el objeto aún
-            LanzarDialogo(dialogoPeticion);
+            // No tiene todos los objetos aún
+            LanzarDialogo(dialogoNegativo);
         }
     }
 
-    private ItemData BuscarItemRequerido()
+    // Devuelve la lista de items exactos a remover si se cumple la condición completa, o null si falta algo
+    private List<ItemData> BuscarItemsRequeridos()
     {
         if (_cachedInventory == null) return null;
 
-        foreach (var item in _cachedInventory.GetInventory)
-        {
-            if (item == null) continue;
+        List<ItemData> encontrados = new List<ItemData>();
 
-            if (objetoRequerido != null)
+        // Caso de Misión por Tipo General (Ej: Cualquier llave)
+        if (tipoRequerido != ItemType.Default)
+        {
+            foreach (var item in _cachedInventory.GetInventory)
             {
-                if (item == objetoRequerido) return item;
+                if (item != null && item.itemType == tipoRequerido)
+                {
+                    encontrados.Add(item);
+                    return encontrados; 
+                }
             }
-            else if (tipoRequerido != ItemType.Default && item.itemType == tipoRequerido)
+            return null; 
+        }
+
+        // Caso de Misión por Objetos Específicos (Ej: Un Queso Y Un Café)
+        List<ItemData> copiaInventario = new List<ItemData>(_cachedInventory.GetInventory);
+
+        foreach (var req in objetosRequeridos)
+        {
+            if (req == null) continue;
+
+            if (copiaInventario.Contains(req))
             {
-                return item;
+                encontrados.Add(req);
+                copiaInventario.Remove(req); 
+            }
+            else
+            {
+                return null; 
             }
         }
-        return null;
+
+        return encontrados;
     }
 
     private void LanzarDialogo(DialogoData data)
     {
         if (data != null)
         {
-            DialogueManager.Instance.EmpezarDialogo(data, _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(data, _cachedInventory, actoresEnEscena, sonidosInteraccion);
         }
         else
         {

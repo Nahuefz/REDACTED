@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -7,6 +8,9 @@ public class PauseManager : MonoBehaviour
     private PlayerInputs _pauseInputs;
     [SerializeField] private GameObject _pauseCanvas;
 
+    [SerializeField] private GameObject optionsPanel;
+    [SerializeField] private GameObject pausePanel;
+
     private void Awake()
     {
         Time.timeScale = 1f;
@@ -14,6 +18,9 @@ public class PauseManager : MonoBehaviour
         _pauseInputs.Enable();
         _pauseCanvas =  GameObject.Find("PauseCanvas");
         _pauseCanvas.SetActive(false);
+        
+        //pausePanel = GameObject.Find("PausePanel");
+        //optionsPanel= GameObject.Find("OptionsPanel");
     }
 
     private void Update()
@@ -23,7 +30,11 @@ public class PauseManager : MonoBehaviour
             TogglePause();
             
         }
+        if (Time.timeScale == 0) Cursor.visible = true;
     }
+
+    private void OnEnable() => _pauseInputs.Enable();
+    private void OnDisable() => _pauseInputs.Disable();
 
     #region Metodos de pausa
     /// <summary>
@@ -61,6 +72,23 @@ public class PauseManager : MonoBehaviour
     public void Quit()
     {
         Debug.Log("<color=yellow>IMPLEMENTAR</color>");
-        SceneManager.LoadScene("SCN_MainMenu");
+        //SceneManager.LoadScene("SCN_MainMenu");
+        Application.Quit();
+    }
+
+    public void GoBackMainMenu(string name)
+    {
+        SceneManager.LoadScene(name);
+    }
+    public void EnterOptions()
+    {
+        pausePanel.SetActive(false);
+        optionsPanel.SetActive(true);
+    }
+
+    public void GoBackPause()
+    {
+        pausePanel.SetActive(true);
+        optionsPanel.SetActive(false);
     }
 }

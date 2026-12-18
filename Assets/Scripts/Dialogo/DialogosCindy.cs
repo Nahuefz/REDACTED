@@ -53,11 +53,13 @@ public class DialogosCindy : MonoBehaviour, IInteractable, IInterceptor
         if (player != null && anclaDeInteraccion != null)
         {
             PlayerAlignment alignment = player.GetComponent<PlayerAlignment>();
+            var playerRb = player.GetComponent<Rigidbody>();
             if (alignment != null)
             {
                 seEstaAlineando = true;
                 alignment.Alinear(anclaDeInteraccion, transform, anclaDeMirada, () =>
                 {
+                    playerRb.linearVelocity = Vector3.zero;
                     seEstaAlineando = false;
                     LanzarDialogoDirecto();
                 });
@@ -72,11 +74,9 @@ public class DialogosCindy : MonoBehaviour, IInteractable, IInterceptor
 
     private void LanzarDialogoDirecto()
     {
-        ReproducirSonidoRandom();
-
         if (dialogosDirectos.Length > 0)
         {
-            DialogueManager.Instance.EmpezarDialogo(dialogosDirectos[indiceDirecto], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(dialogosDirectos[indiceDirecto], _cachedInventory, actoresEnEscena, sonidosInteraccion);
 
             if (indiceDirecto < dialogosDirectos.Length - 1)
             {
@@ -113,13 +113,11 @@ public class DialogosCindy : MonoBehaviour, IInteractable, IInterceptor
 
     private void LanzarDialogoIndirecto()
     {
-        ReproducirSonidoRandom();
-        
         if (dialogosIndirectos.Length > 0)
         {
-            DialogueManager.Instance.EmpezarDialogo(dialogosIndirectos[indiceIndirecto], _cachedInventory, actoresEnEscena);
+            DialogueManager.Instance.EmpezarDialogo(dialogosIndirectos[indiceIndirecto], _cachedInventory, actoresEnEscena, sonidosInteraccion);
 
-            if(indiceIndirecto < dialogosIndirectos.Length - 1)
+            if (indiceIndirecto < dialogosIndirectos.Length - 1)
             {
                 indiceIndirecto++;
                 indiceDirecto++;

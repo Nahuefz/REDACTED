@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 327e632dd02f549409f2e17898f48f14, type: 3}
+  m_Name: DialogoCinematicaRevisted
+  m_EditorClassIdentifier: 
+  nombrePorDefecto: 
+  dialogos:
+  - nombrePersonaje: 
+    texto: Es hora.
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: Debo ir a mi lugar para ser feliz.
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: "Mi lugar para ser est\xFApido."
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: Porque no siempre puedo pensar.
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: "Debo volverme m\xE1s est\xFApido."
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: "M\xE1s feliz."
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: "Yo soy \xC9l!"
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: "\xC9l, P\xE1jaro\u2122"
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: "\xC9l m\xE1s primitivo."
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: "La belleza no es qu\xE9 tanto te esforz\xE1s en ser inteligente."
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: Ya sos inteligente.
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: "Lo que nos falta\u2026"
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: ...Es ser felices.
+    imagen: {fileID: 0}

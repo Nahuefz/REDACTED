@@ -51,9 +51,8 @@ public class DialogoPuerta : MonoBehaviour, IInteractable
         }
         else
         {
-            ReproducirSonidoRandom();
             //El Jefe
-            if (dialogoJefe != null) DialogueManager.Instance.EmpezarDialogo(dialogoJefe, inventory, elJefe);
+            if (dialogoJefe != null) DialogueManager.Instance.EmpezarDialogo(dialogoJefe, inventory, elJefe, sonidosInteraccion);
         }
     }
 

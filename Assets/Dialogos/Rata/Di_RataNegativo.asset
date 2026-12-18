@@ -15,8 +15,8 @@ MonoBehaviour:
   nombrePorDefecto: Rata
   dialogos:
   - nombrePersonaje: 
-    texto: Nah! Que es esa porqueria?
+    texto: Queso? Asi nomas a pelo?
     imagen: {fileID: 0}
   - nombrePersonaje: 
-    texto: Esto le das a una pobre rata que te quiere ayudar?
+    texto: Te estoy queriendo ayudar, ponele onda!
     imagen: {fileID: 0}

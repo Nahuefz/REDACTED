@@ -15,5 +15,8 @@ MonoBehaviour:
   nombrePorDefecto: 
   dialogos:
   - nombrePersonaje: 
-    texto: Cuanto mas inteligentes suenen, mas tontos son. Esos no nos interesan.
+    texto: "Acordate, algunos creen que son \xC9l..."
+    imagen: {fileID: 0}
+  - nombrePersonaje: 
+    texto: A esos no les creas una mierda.
     imagen: {fileID: 0}
