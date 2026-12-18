@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 4496650370012696233}
   - component: {fileID: 50593987120933891}
   m_Layer: 10
-  m_Name: El Pajaro
+  m_Name: Passaro
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
