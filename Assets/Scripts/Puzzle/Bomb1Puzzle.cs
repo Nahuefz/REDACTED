@@ -85,6 +85,16 @@ public class Bomb1Puzzle : MonoBehaviour
 
         Debug.Log("<color=green>¡PUZZLE RESUELTO!</color>");
         UnlockDoor();
+
+
+        
+        
+        
+        
+        
+        
+        
+        
         return true;
     }
 
